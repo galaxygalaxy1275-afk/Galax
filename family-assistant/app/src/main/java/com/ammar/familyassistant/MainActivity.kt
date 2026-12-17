@@ -171,7 +171,7 @@ val OrangeGlow = Color(0xFFFF9100)
 val TealGlow = Color(0xFF00BFA5)
 val CardBorder = Color(0xFF3D5AFE)
 
-enum class Screen { HOME, EXPENSES, PURCHASES, SCHEDULE, ADVICE, CHAT, STATS, MORE, ACCOUNT, BONDS, FUN, EDU, ISLAM }
+enum class Screen { HOME, EXPENSES, PURCHASES, SCHEDULE, ADVICE, CHAT, STATS, MORE, ACCOUNT, BONDS, FUN, EDU, ISLAM, ADHKAR, STORIES, RECIPES, HEALTH, GAMES, PRAYER }
 
 // Downloadable Google Fonts — Almarai (beautiful + very clear Arabic) for all UI,
 // Aref Ruqaa for the golden title.
@@ -230,7 +230,7 @@ val ArchShape = GenericShape { size, _ ->
 enum class IconKind {
     WALLET, BAG, CLIPBOARD, HEART, CALENDAR, ROBOT, FAMILY, TASKS, GAME, BOOK,
     MOSQUE, GRID, CLOCK, HOUSE, CHART, PERSON, STAR, VOICE, SHIELD, COIN,
-    SEND, PLUS, TRASH, SPARKLE, MOON, CHEVRON
+    SEND, PLUS, TRASH, SPARKLE, MOON, CHEVRON, BEADS, STORYBOOK, CHEF, HEALTH, DICE, PRAYER, SEARCH, RING, CLOSE
 }
 
 @Composable
@@ -302,7 +302,7 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
         }
         if (kind in listOf(IconKind.WALLET, IconKind.BAG, IconKind.CLIPBOARD, IconKind.HEART,
                 IconKind.CALENDAR, IconKind.ROBOT, IconKind.FAMILY, IconKind.TASKS,
-                IconKind.GAME, IconKind.BOOK, IconKind.MOSQUE, IconKind.HOUSE,
+                IconKind.GAME, IconKind.BOOK, IconKind.MOSQUE, IconKind.HOUSE, IconKind.BEADS, IconKind.STORYBOOK, IconKind.CHEF, IconKind.HEALTH, IconKind.DICE, IconKind.PRAYER,
                 IconKind.SHIELD, IconKind.COIN)) ground()
         when (kind) {
             IconKind.WALLET -> {
@@ -744,6 +744,136 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
                     Brush.verticalGradient(listOf(Color(0xFFFFF3C4), accent, Color(0xFFD48806))))
                 sparkle(78f, 26f, 11f, Color.White)
             }
+
+            IconKind.BEADS -> {
+                // 3D prayer beads ring (سبحة) with tassel
+                for (i in 0 until 14) {
+                    val a = Math.toRadians(i * 360.0 / 14 - 90)
+                    val bx = 50f + 30f * cos(a).toFloat(); val by = 44f + 30f * sin(a).toFloat()
+                    drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFF00BFA5), Color(0xFF00695C)),
+                        center = o(bx - 2f, by - 2f), radius = 9f * u), 7.5f * u, o(bx, by))
+                }
+                drawCircle(Brush.radialGradient(listOf(Color.White, accent, Color(0xFFD48806))),
+                    9f * u, o(50f, 78f))
+                drawLine(accent, o(50f, 84f), o(44f, 96f), 4f * u, StrokeCap.Round)
+                drawLine(accent, o(50f, 84f), o(50f, 97f), 4f * u, StrokeCap.Round)
+                drawLine(accent, o(50f, 84f), o(56f, 96f), 4f * u, StrokeCap.Round)
+                sparkle(86f, 16f, 9f, accent)
+            }
+            IconKind.STORYBOOK -> {
+                // 3D story book with moon and star
+                drawRoundRect(Color(0xFF4A148C), o(24f, 16f), sz(56f, 72f), CornerRadius(8f * u, 8f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFAB47BC), Color(0xFF6A1B9A))),
+                    o(18f, 12f), sz(56f, 72f), CornerRadius(8f * u, 8f * u))
+                drawRoundRect(Color.White, o(68f, 16f), sz(6f, 64f), CornerRadius(3f * u, 3f * u))
+                crescent(42f, 40f, 16f, Brush.verticalGradient(listOf(Color(0xFFFFF3C4), accent)))
+                sparkle(60f, 28f, 9f, Color.White)
+                gloss(36f, 24f, 30f, 12f, 0.4f)
+                drawRoundRect(accent, o(30f, 64f), sz(34f, 6f), CornerRadius(3f * u, 3f * u))
+                drawRoundRect(Color.White.copy(alpha = 0.8f), o(34f, 74f), sz(26f, 5f), CornerRadius(2.5f * u, 2.5f * u))
+            }
+            IconKind.CHEF -> {
+                // 3D chef hat over a cooking pot
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFF8A65), Color(0xFFE64A19))),
+                    o(16f, 62f), sz(68f, 28f), CornerRadius(10f * u, 10f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFFCC80), Color(0xFFFF9100))),
+                    o(12f, 56f), sz(76f, 12f), CornerRadius(6f * u, 6f * u))
+                gloss(36f, 74f, 34f, 12f, 0.45f)
+                drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFDCE9FF))), 17f * u, o(32f, 40f))
+                drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFDCE9FF))), 20f * u, o(52f, 32f))
+                drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFDCE9FF))), 16f * u, o(70f, 42f))
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFC9D6FF))),
+                    o(30f, 42f), sz(42f, 16f), CornerRadius(6f * u, 6f * u))
+                sparkle(88f, 20f, 9f, accent)
+            }
+            IconKind.HEALTH -> {
+                // 3D heart with pulse line and medical cross
+                val heart = heartPath(48f, 52f, 74f)
+                drawPath(heart, Brush.linearGradient(
+                    listOf(Color(0xFFFFB3D9), Color(0xFFFF4DA6), Color(0xFFC2188B)),
+                    start = o(16f, 20f), end = o(82f, 84f)))
+                rim(heart, 0.8f)
+                gloss(36f, 36f, 24f, 13f, 0.6f)
+                val pulse = Path().apply {
+                    moveTo(22f * u, 54f * u); lineTo(38f * u, 54f * u); lineTo(45f * u, 40f * u)
+                    lineTo(53f * u, 66f * u); lineTo(59f * u, 54f * u); lineTo(74f * u, 54f * u)
+                }
+                drawPath(pulse, Color.White, style = Stroke(5.5f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFF69F0AE))), 15f * u, o(80f, 24f))
+                drawLine(Color(0xFF00A86B), o(80f, 16f), o(80f, 32f), 6f * u, StrokeCap.Round)
+                drawLine(Color(0xFF00A86B), o(72f, 24f), o(88f, 24f), 6f * u, StrokeCap.Round)
+            }
+            IconKind.DICE -> {
+                // two glossy 3D dice
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFF8FC7), Color(0xFFD81B9A))),
+                    o(44f, 38f), sz(48f, 48f), CornerRadius(12f * u, 12f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFDCE9FF))),
+                    o(10f, 14f), sz(52f, 52f), CornerRadius(13f * u, 13f * u))
+                gloss(30f, 26f, 30f, 13f, 0.55f)
+                listOf(24f to 28f, 48f to 28f, 36f to 40f, 24f to 52f, 48f to 52f).forEach { (x, y) ->
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFF8FA8FF), navy)), 6f * u, o(x, y))
+                }
+                listOf(58f to 52f, 78f to 72f).forEach { (x, y) ->
+                    drawCircle(Color.White, 6.5f * u, o(x, y))
+                }
+                sparkle(90f, 18f, 9f, accent)
+            }
+            IconKind.PRAYER -> {
+                // mosque dome with clock badge (prayer reminder)
+                crescent(50f, 12f, 9f, Brush.verticalGradient(listOf(Color(0xFFFFF3C4), accent)))
+                val dome = Path().apply {
+                    moveTo(24f * u, 62f * u)
+                    cubicTo(24f * u, 38f * u, 38f * u, 28f * u, 50f * u, 24f * u)
+                    cubicTo(62f * u, 28f * u, 76f * u, 38f * u, 76f * u, 62f * u)
+                    close()
+                }
+                drawPath(dome, Brush.verticalGradient(listOf(Color(0xFF69F0AE), Color(0xFF00A86B))))
+                rim(dome, 0.65f)
+                gloss(40f, 40f, 26f, 12f, 0.45f)
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFFFE3A3))),
+                    o(20f, 62f), sz(60f, 28f), CornerRadius(6f * u, 6f * u))
+                val door = Path().apply {
+                    moveTo(43f * u, 90f * u); lineTo(43f * u, 76f * u)
+                    quadraticBezierTo(50f * u, 67f * u, 57f * u, 76f * u)
+                    lineTo(57f * u, 90f * u); close()
+                }
+                drawPath(door, navy)
+                drawCircle(Color(0xFFB0BEC5), 17f * u, o(82f, 80f))
+                drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFDCE9FF))), 16f * u, o(80f, 78f))
+                drawCircle(accent, 16f * u, o(80f, 78f), style = Stroke(4f * u))
+                drawLine(navy, o(80f, 78f), o(80f, 69f), 4.5f * u, StrokeCap.Round)
+                drawLine(navy, o(80f, 78f), o(87f, 81f), 4.5f * u, StrokeCap.Round)
+            }
+            IconKind.SEARCH -> {
+                drawCircle(Color.White.copy(alpha = 0.18f), 34f * u, o(44f, 44f))
+                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), cyan.copy(alpha = 0.25f))),
+                    30f * u, o(44f, 44f))
+                drawCircle(accent, 31f * u, o(44f, 44f), style = Stroke(8f * u))
+                drawLine(accent, o(66f, 66f), o(90f, 90f), 11f * u, StrokeCap.Round)
+                gloss(34f, 32f, 24f, 12f, 0.6f)
+                sparkle(44f, 44f, 10f, Color.White)
+            }
+            IconKind.RING -> {
+                drawCircle(Brush.sweepGradient(listOf(accent, Color(0xFFFFF3C4), Color(0xFFD48806), accent),
+                    center = o(50f, 58f)), 30f * u, o(50f, 58f), style = Stroke(11f * u))
+                drawCircle(Color.White.copy(alpha = 0.7f), 30f * u, o(50f, 58f),
+                    style = Stroke(2.5f * u))
+                val gem = Path().apply {
+                    moveTo(50f * u, 6f * u); lineTo(64f * u, 22f * u)
+                    lineTo(50f * u, 38f * u); lineTo(36f * u, 22f * u); close()
+                }
+                drawPath(gem, Brush.linearGradient(listOf(Color.White, cyan, Color(0xFF1565C0)),
+                    start = o(36f, 6f), end = o(64f, 38f)))
+                rim(gem, 0.85f)
+                sparkle(72f, 14f, 10f, accent)
+                sparkle(26f, 24f, 7f, Color.White)
+            }
+            IconKind.CLOSE -> {
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFFF8FC7), Color(0xFFD81B9A))), 40f * u, o(50f, 50f))
+                drawLine(Color.White, o(36f, 36f), o(64f, 64f), 9f * u, StrokeCap.Round)
+                drawLine(Color.White, o(64f, 36f), o(36f, 64f), 9f * u, StrokeCap.Round)
+                gloss(40f, 32f, 26f, 12f, 0.5f)
+            }
             IconKind.CHEVRON -> {
                 val chev = Path().apply {
                     moveTo(64f * u, 24f * u); lineTo(36f * u, 50f * u); lineTo(64f * u, 76f * u)
@@ -1164,6 +1294,48 @@ fun FamilyApp() {
                         "أسئلة للمعلم" to "إذا لم تفهم شيئاً اسأل معلمك، السؤال أول طريق الفهم.",
                         "نوم مبكر" to "النوم المبكر يجعلك تركز في المدرسة وتتذكر دروسك."
                     ))
+                    Screen.ADHKAR -> InfoScreen("أذكار وأدعية", IconKind.BEADS, listOf(
+                        "أذكار الصباح" to "آية الكرسي، والمعوذات ثلاث مرات، و«بسم الله الذي لا يضر مع اسمه شيء» ثلاث مرات.",
+                        "أذكار المساء" to "قلها بعد العصر أو المغرب: آية الكرسي والمعوذات و«رضيت بالله رباً وبالإسلام ديناً».",
+                        "دعاء للوالدين" to "«رب ارحمهما كما ربياني صغيراً» — ادعُ لأبيك وأمك كل يوم.",
+                        "الاستغفار" to "«أستغفر الله العظيم وأتوب إليه» مئة مرة، يفتح أبواب الرزق والفرج.",
+                        "دعاء قبل النوم" to "«باسمك اللهم أموت وأحيا» واقرأ آية الكرسي، يحفظك الله حتى تصبح."
+                    ))
+                    Screen.STORIES -> InfoScreen("قصص الأنبياء", IconKind.STORYBOOK, listOf(
+                        "سيدنا يوسف عليه السلام" to "صبر على البئر والسجن، فرفعه الله وجعله عزيز مصر. الصبر مفتاح الفرج.",
+                        "سيدنا أيوب عليه السلام" to "مرض سنين طويلة وما ترك الدعاء والرضا، فشفاه الله وعوّضه خيراً.",
+                        "سيدنا موسى عليه السلام" to "واجه فرعون بثقة بالله، فشقّ الله له البحر ونجّاه وقومه.",
+                        "سيدنا إبراهيم عليه السلام" to "ترك الأصنام ودعا قومه إلى الله وحده، فجعله الله خليله وأبا الأنبياء.",
+                        "سيدنا محمد صلى الله عليه وسلم" to "كان صادقاً أميناً رحيماً بالناس، وهو قدوتنا في الأخلاق والعبادة."
+                    ))
+                    Screen.RECIPES -> InfoScreen("وصفات طبخ", IconKind.CHEF, listOf(
+                        "سلتة يمنية" to "مرق لحم أو دجاج مع الحلبة المخفوقة والرز، أكلة يمنية مشهورة تقدم ساخنة.",
+                        "شفوت" to "لحوح مع لبن وحلبة وثوم وكزبرة، خفيف ولذيذ خصوصاً في رمضان.",
+                        "عصيد" to "دقيق يطبخ مع مرق أو عسل وسمن، أكلة تشبع وتمنح طاقة.",
+                        "شكشوكة" to "بيض مع طماطم وبصل وفلفل في مقلاة واحدة، فطور سريع للعائلة.",
+                        "نصيحة مطبخ" to "اغسلوا الخضار جيداً، واكتبوا مشتريات المطبخ في قسم المشتريات حتى لا تنسوا شيئاً."
+                    ))
+                    Screen.HEALTH -> InfoScreen("صحة العائلة", IconKind.HEALTH, listOf(
+                        "شرب الماء" to "اشربوا ماءً كافياً كل يوم، خصوصاً في الحر، الماء يحفظ الجسم من التعب.",
+                        "نوم كافٍ" to "النوم المبكر يقوّي التركيز والذاكرة ويحسّن المزاج.",
+                        "حركة ورياضة" to "امشوا أو العبوا نصف ساعة يومياً، الحركة تقوّي القلب والجسم.",
+                        "أكل صحي" to "خضار وفواكه كل يوم، وقللوا الحلويات والمشروبات الغازية.",
+                        "غسل اليدين" to "اغسلوا أيديكم قبل الأكل وبعده، النظافة تحمي من الأمراض."
+                    ))
+                    Screen.GAMES -> InfoScreen("ألعاب عائلية", IconKind.DICE, listOf(
+                        "لعبة التخمين" to "واحد يفكر في شيء والباقون يسألون أسئلة بنعم أو لا حتى يعرفوه.",
+                        "مسابقة أسئلة" to "أسئلة في الدين والعلوم والرياضة، والفائز يختار عشاء الليلة.",
+                        "كلمات متقاطعة شفوية" to "قل كلمة، والذي بعدك يقول كلمة تبدأ بآخر حرف منها.",
+                        "رسم وتخمين" to "ارسم شيئاً بدون كلام، وعلى العائلة تخمينه قبل انتهاء الوقت.",
+                        "سباق الضحك" to "من يضحك أولاً يخسر، لعبة خفيفة تجمع العائلة على الفرح."
+                    ))
+                    Screen.PRAYER -> InfoScreen("تذكير بالصلاة", IconKind.PRAYER, listOf(
+                        "الفجر" to "صلاة الفجر نور اليوم، من صلاها في جماعة فهو في ذمة الله.",
+                        "الظهر والعصر" to "لا تؤجلوا الصلاة عن وقتها، وذكّروا بعضكم عند سماع الأذان.",
+                        "المغرب والعشاء" to "اجتمعوا بعد المغرب على الأذكار، وصلّوا العشاء ثم ناموا مبكراً.",
+                        "الوضوء" to "الوضوء يمحو الذنوب وينشّط الجسم، حافظوا عليه قبل كل صلاة.",
+                        "صلاة الجماعة" to "صلاة الجماعة تفضل صلاة الفرد بسبع وعشرين درجة."
+                    ))
                     Screen.ISLAM -> InfoScreen("إسلاميات", IconKind.MOSQUE, listOf(
                         "الصلاة" to "حافظ على الصلوات الخمس في وقتها، الصلاة نور وطمأنينة.",
                         "أذكار الصباح والمساء" to "قل أذكارك كل صباح ومساء تحفظك بإذن الله.",
@@ -1271,7 +1443,7 @@ fun BottomNav(current: Screen, onSelect: (Screen) -> Unit) {
                                         listOf(Color(0xFFFF8FC7), PinkGlow, Purple)
                                     )
                                 )
-                                .border(2.5.dp, Gold, CircleShape),
+                                .border(3.5.dp, Brush.sweepGradient(listOf(Gold, Color.White, GoldDeep, Gold)), CircleShape),
                             contentAlignment = Alignment.Center
                         ) { DrawnIcon(IconKind.HOUSE, Modifier.size(40.dp)) }
                       }
@@ -1362,7 +1534,15 @@ fun GlowCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            DrawnIcon(icon, Modifier.size(80.dp))
+            Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    drawCircle(Brush.sweepGradient(listOf(Gold, Color.White, PinkGlow, Gold)),
+                        radius = size.minDimension / 2 - 3f, style = Stroke(3.5f))
+                    drawCircle(Gold.copy(alpha = 0.35f),
+                        radius = size.minDimension / 2 - 9f, style = Stroke(2f))
+                }
+                DrawnIcon(icon, Modifier.size(76.dp))
+            }
             Text(title, color = Color.White, fontSize = 15.5.sp,
                 fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
                 lineHeight = 20.sp,
@@ -1387,6 +1567,25 @@ fun GlowCard(
 
 @Composable
 fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: Int, upcomingTasks: Int, onOpen: (Screen) -> Unit, onShare: () -> Unit) {
+    var search by remember { mutableStateOf("") }
+    val sections = listOf(
+        Triple("تعزيز الروابط", IconKind.HEART, Screen.BONDS) to listOf(Color(0xFFFF8F00), Color(0xFFFFB300), OrangeGlow),
+        Triple("تنظيم الأسرة", IconKind.CALENDAR, Screen.SCHEDULE) to listOf(Color(0xFF00A86B), Color(0xFF00C853), Color(0xFF69F0AE)),
+        Triple("محادثة ذكية", IconKind.ROBOT, Screen.CHAT) to listOf(Color(0xFF1565C0), Color(0xFF2196F3), CyanGlow),
+        Triple("حل مشاكل العائلة", IconKind.FAMILY, Screen.ADVICE) to listOf(Color(0xFF8E24AA), Color(0xFFAB47BC), PinkGlow),
+        Triple("مهامي العائلية", IconKind.TASKS, Screen.SCHEDULE) to listOf(Color(0xFF6A1B9A), Color(0xFF8E24AA), PinkGlow),
+        Triple("الترفيه العائلي", IconKind.GAME, Screen.FUN) to listOf(Color(0xFF0277BD), Color(0xFF29B6F6), CyanGlow),
+        Triple("التربية والتعليم", IconKind.BOOK, Screen.EDU) to listOf(Color(0xFFEF6C00), Color(0xFFFF9100), Color(0xFFFFB300)),
+        Triple("إسلاميات", IconKind.MOSQUE, Screen.ISLAM) to listOf(Color(0xFF1B7A43), Color(0xFF00A86B), TealGlow),
+        Triple("أذكار وأدعية", IconKind.BEADS, Screen.ADHKAR) to listOf(Color(0xFF00695C), Color(0xFF00BFA5), Color(0xFF69F0AE)),
+        Triple("قصص الأنبياء", IconKind.STORYBOOK, Screen.STORIES) to listOf(Color(0xFF4A148C), Color(0xFF8E24AA), Color(0xFFAB47BC)),
+        Triple("وصفات طبخ", IconKind.CHEF, Screen.RECIPES) to listOf(Color(0xFFBF360C), Color(0xFFFF5722), Color(0xFFFF9100)),
+        Triple("صحة العائلة", IconKind.HEALTH, Screen.HEALTH) to listOf(Color(0xFFAD1457), PinkGlow, Color(0xFFFF8FC7)),
+        Triple("ألعاب عائلية", IconKind.DICE, Screen.GAMES) to listOf(Color(0xFF283593), Color(0xFF3D5AFE), CyanGlow),
+        Triple("تذكير بالصلاة", IconKind.PRAYER, Screen.PRAYER) to listOf(Color(0xFF0B5D3B), Color(0xFF00A86B), Gold)
+    )
+    val shownSections = if (search.isBlank()) sections
+        else sections.filter { it.first.first.contains(search.trim()) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
     ) {
@@ -1409,6 +1608,21 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
                     Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        // glowing orbiting rings around the title
+                        Canvas(Modifier.size(width = 210.dp, height = 104.dp)) {
+                            drawOval(Gold.copy(alpha = 0.85f),
+                                topLeft = Offset(size.width * 0.04f, size.height * 0.30f),
+                                size = Size(size.width * 0.92f, size.height * 0.42f),
+                                style = Stroke(3.5f))
+                            drawOval(CyanGlow.copy(alpha = 0.65f),
+                                topLeft = Offset(size.width * 0.10f, size.height * 0.18f),
+                                size = Size(size.width * 0.80f, size.height * 0.64f),
+                                style = Stroke(2.5f))
+                            drawCircle(Color.White, 4.5f, Offset(size.width * 0.96f, size.height * 0.42f))
+                            drawCircle(Gold, 7f, Offset(size.width * 0.96f, size.height * 0.42f))
+                            drawCircle(CyanGlow, 5f, Offset(size.width * 0.08f, size.height * 0.66f))
+                        }
                     Text(
                         "أثير", fontFamily = RuqaaFont, fontSize = 72.sp, lineHeight = 86.sp,
                         fontWeight = FontWeight.Bold,
@@ -1419,6 +1633,7 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
                             shadow = Shadow(Gold.copy(alpha = 0.75f), Offset(0f, 0f), 22f)
                         )
                     )
+                    }
                     // golden swoosh under title
                     Canvas(Modifier.width(150.dp).height(16.dp)) {
                         val p = Path().apply {
@@ -1475,6 +1690,33 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
                     DrawnIcon(IconKind.VOICE, Modifier.size(32.dp))
                 }
             }
+            Spacer(Modifier.height(14.dp))
+            // Search bar with drawn magnifier + clear button
+            OutlinedTextField(
+                value = search, onValueChange = { search = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("بحث عن قسم... مثال: أذكار، طبخ، صلاة", color = Color(0xFFB0BEC5), fontWeight = FontWeight.Bold) },
+                leadingIcon = { DrawnIcon(IconKind.SEARCH, Modifier.size(30.dp)) },
+                trailingIcon = {
+                    if (search.isNotEmpty()) {
+                        Box(Modifier.size(34.dp).clickable { search = "" },
+                            contentAlignment = Alignment.Center) {
+                            DrawnIcon(IconKind.CLOSE, Modifier.size(26.dp))
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(50),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color(0xFF16206B),
+                    unfocusedContainerColor = Color(0xFF101A4A),
+                    focusedBorderColor = Gold,
+                    unfocusedBorderColor = Purple,
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    cursorColor = Gold
+                )
+            )
             Spacer(Modifier.height(16.dp))
             // Summary chips row (like the web app)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1486,29 +1728,27 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
                     listOf(Color(0xFF0D3B8F), Color(0xFF2196F3)), Modifier.weight(1f)) { onOpen(Screen.SCHEDULE) }
             }
             Spacer(Modifier.height(16.dp))
-            // Section cards: 4 per row, tall ovals (like the web app)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                GlowCard("تعزيز الروابط", "", IconKind.HEART,
-                    listOf(Color(0xFFFF8F00), Color(0xFFFFB300), OrangeGlow), Modifier.weight(1f)) { onOpen(Screen.BONDS) }
-                GlowCard("تنظيم الأسرة", "", IconKind.CALENDAR,
-                    listOf(Color(0xFF00A86B), Color(0xFF00C853), Color(0xFF69F0AE)), Modifier.weight(1f)) { onOpen(Screen.SCHEDULE) }
-                GlowCard("محادثة ذكية", "", IconKind.ROBOT,
-                    listOf(Color(0xFF1565C0), Color(0xFF2196F3), CyanGlow), Modifier.weight(1f)) { onOpen(Screen.CHAT) }
-                GlowCard("حل مشاكل العائلة", "", IconKind.FAMILY,
-                    listOf(Color(0xFF8E24AA), Color(0xFFAB47BC), PinkGlow), Modifier.weight(1f)) { onOpen(Screen.ADVICE) }
+            // Section cards: 4 per row, filtered by search
+            if (shownSections.isEmpty()) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    DrawnIcon(IconKind.SEARCH, Modifier.size(56.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text("لا يوجد قسم بهذا الاسم يا عمار، جرّب كلمة أخرى",
+                        color = GoldLight, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center)
+                }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                GlowCard("مهامي العائلية", "", IconKind.TASKS,
-                    listOf(Color(0xFF6A1B9A), Color(0xFF8E24AA), PinkGlow), Modifier.weight(1f)) { onOpen(Screen.SCHEDULE) }
-                GlowCard("الترفيه العائلي", "", IconKind.GAME,
-                    listOf(Color(0xFF0277BD), Color(0xFF29B6F6), CyanGlow), Modifier.weight(1f)) { onOpen(Screen.FUN) }
-                GlowCard("التربية والتعليم", "", IconKind.BOOK,
-                    listOf(Color(0xFFEF6C00), Color(0xFFFF9100), Color(0xFFFFB300)), Modifier.weight(1f)) { onOpen(Screen.EDU) }
-                GlowCard("إسلاميات", "", IconKind.MOSQUE,
-                    listOf(Color(0xFF1B7A43), Color(0xFF00A86B), TealGlow), Modifier.weight(1f)) { onOpen(Screen.ISLAM) }
+            shownSections.chunked(4).forEach { rowItems ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    rowItems.forEach { (info, colors) ->
+                        GlowCard(info.first, "", info.second, colors, Modifier.weight(1f)) { onOpen(info.third) }
+                    }
+                    repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                }
+                Spacer(Modifier.height(12.dp))
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(4.dp))
             // Money quick panel
             Box(
                 Modifier.fillMaxWidth()
@@ -1900,7 +2140,13 @@ fun MoreScreen(onOpen: (Screen) -> Unit, onShare: () -> Unit) {
             Triple("تعزيز الروابط", Screen.BONDS, IconKind.HEART),
             Triple("الترفيه العائلي", Screen.FUN, IconKind.GAME),
             Triple("التربية والتعليم", Screen.EDU, IconKind.BOOK),
-            Triple("إسلاميات", Screen.ISLAM, IconKind.MOSQUE)
+            Triple("إسلاميات", Screen.ISLAM, IconKind.MOSQUE),
+            Triple("أذكار وأدعية", Screen.ADHKAR, IconKind.BEADS),
+            Triple("قصص الأنبياء", Screen.STORIES, IconKind.STORYBOOK),
+            Triple("وصفات طبخ", Screen.RECIPES, IconKind.CHEF),
+            Triple("صحة العائلة", Screen.HEALTH, IconKind.HEALTH),
+            Triple("ألعاب عائلية", Screen.GAMES, IconKind.DICE),
+            Triple("تذكير بالصلاة", Screen.PRAYER, IconKind.PRAYER)
         )
         rows.forEach { (label, scr, icon) ->
             ItemCard {
