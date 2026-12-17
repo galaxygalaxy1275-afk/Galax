@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -83,6 +84,7 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -171,7 +173,8 @@ val CardBorder = Color(0xFF3D5AFE)
 
 enum class Screen { HOME, EXPENSES, PURCHASES, SCHEDULE, ADVICE, CHAT, STATS, MORE, ACCOUNT, BONDS, FUN, EDU, ISLAM }
 
-// Downloadable Google Fonts — same Cairo as the web app, Aref Ruqaa for the title.
+// Downloadable Google Fonts — Almarai (beautiful + very clear Arabic) for all UI,
+// Aref Ruqaa for the golden title.
 // Falls back to system font until download finishes / without Play services.
 @OptIn(ExperimentalTextApi::class)
 val GoogleFontsProvider = GoogleFont.Provider(
@@ -181,11 +184,10 @@ val GoogleFontsProvider = GoogleFont.Provider(
 )
 
 @OptIn(ExperimentalTextApi::class)
-val CairoFont = FontFamily(
-    Font(googleFont = GoogleFont("Cairo"), fontProvider = GoogleFontsProvider, weight = FontWeight.Normal),
-    Font(googleFont = GoogleFont("Cairo"), fontProvider = GoogleFontsProvider, weight = FontWeight.Bold),
-    Font(googleFont = GoogleFont("Cairo"), fontProvider = GoogleFontsProvider, weight = FontWeight.ExtraBold),
-    Font(googleFont = GoogleFont("Cairo"), fontProvider = GoogleFontsProvider, weight = FontWeight.Black)
+val AlmaraiFont = FontFamily(
+    Font(googleFont = GoogleFont("Almarai"), fontProvider = GoogleFontsProvider, weight = FontWeight.Normal),
+    Font(googleFont = GoogleFont("Almarai"), fontProvider = GoogleFontsProvider, weight = FontWeight.Bold),
+    Font(googleFont = GoogleFont("Almarai"), fontProvider = GoogleFontsProvider, weight = FontWeight.ExtraBold),
 )
 
 @OptIn(ExperimentalTextApi::class)
@@ -195,17 +197,17 @@ val RuqaaFont = FontFamily(
 )
 
 val FamilyTypography = Typography(
-    displayLarge = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.ExtraBold, fontSize = 58.sp),
-    headlineLarge = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp),
-    headlineMedium = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp),
-    titleLarge = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp),
-    titleMedium = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.Bold, fontSize = 17.sp),
-    bodyLarge = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 26.sp),
-    bodyMedium = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 23.sp),
-    bodySmall = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 20.sp),
-    labelLarge = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp),
-    labelMedium = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.Bold, fontSize = 13.sp),
-    labelSmall = TextStyle(fontFamily = CairoFont, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+    displayLarge = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.ExtraBold, fontSize = 58.sp),
+    headlineLarge = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp),
+    headlineMedium = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp),
+    titleLarge = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp),
+    titleMedium = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.Bold, fontSize = 17.sp),
+    bodyLarge = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 26.sp),
+    bodyMedium = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 23.sp),
+    bodySmall = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 20.sp),
+    labelLarge = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp),
+    labelMedium = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.Bold, fontSize = 13.sp),
+    labelSmall = TextStyle(fontFamily = AlmaraiFont, fontWeight = FontWeight.Bold, fontSize = 12.sp)
 )
 
 // Mosque-window arch: domed top, gently rounded bottom corners
@@ -220,6 +222,415 @@ val ArchShape = GenericShape { size, _ ->
     cubicTo(w, dome * 0.35f, w * 0.72f, 0f, w / 2f, 0f)
     cubicTo(w * 0.28f, 0f, 0f, dome * 0.35f, 0f, dome)
     close()
+}
+
+
+// ---------- Hand-drawn Canvas icons (no emoji anywhere) ----------
+
+enum class IconKind {
+    WALLET, BAG, CLIPBOARD, HEART, CALENDAR, ROBOT, FAMILY, TASKS, GAME, BOOK,
+    MOSQUE, GRID, CLOCK, HOUSE, CHART, PERSON, STAR, VOICE, SHIELD, COIN,
+    SEND, PLUS, TRASH, SPARKLE, MOON, CHEVRON
+}
+
+@Composable
+fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
+              tint: Color = Color.White, accent: Color = Gold) {
+    Canvas(modifier) {
+        val u = size.minDimension / 100f
+        fun o(x: Float, y: Float) = Offset(x * u, y * u)
+        fun sz(w: Float, h: Float) = Size(w * u, h * u)
+        val navy = Color(0xFF101A4A)
+        val pink = Color(0xFFFF4DA6)
+        val cyan = Color(0xFF7DE8FF)
+        fun starPath(cx: Float, cy: Float, rO: Float, rI: Float): Path {
+            val path = Path()
+            for (i in 0 until 10) {
+                val r = if (i % 2 == 0) rO else rI
+                val a = Math.toRadians(-90.0 + i * 36.0)
+                val x = cx + r * cos(a).toFloat(); val y = cy + r * sin(a).toFloat()
+                if (i == 0) path.moveTo(x * u, y * u) else path.lineTo(x * u, y * u)
+            }
+            path.close(); return path
+        }
+        fun sparkle(cx: Float, cy: Float, r: Float, color: Color) {
+            val path = Path().apply {
+                moveTo(cx * u, (cy - r) * u)
+                quadraticBezierTo(cx * u, cy * u, (cx + r) * u, cy * u)
+                quadraticBezierTo(cx * u, cy * u, cx * u, (cy + r) * u)
+                quadraticBezierTo(cx * u, cy * u, (cx - r) * u, cy * u)
+                quadraticBezierTo(cx * u, cy * u, cx * u, (cy - r) * u)
+                close()
+            }
+            drawPath(path, color)
+        }
+        fun heartPath(cx: Float, cy: Float, w: Float): Path {
+            val h = w * 0.92f
+            return Path().apply {
+                moveTo(cx * u, (cy + h * 0.42f) * u)
+                cubicTo((cx - w * 0.62f) * u, (cy - h * 0.05f) * u,
+                    (cx - w * 0.34f) * u, (cy - h * 0.52f) * u, cx * u, (cy - h * 0.18f) * u)
+                cubicTo((cx + w * 0.34f) * u, (cy - h * 0.52f) * u,
+                    (cx + w * 0.62f) * u, (cy - h * 0.05f) * u, cx * u, (cy + h * 0.42f) * u)
+                close()
+            }
+        }
+        fun crescent(cx: Float, cy: Float, r: Float, brush: Brush) {
+            val outer = Rect(o(cx - r, cy - r), sz(r * 2, r * 2))
+            val ir = r * 0.84f
+            val inner = Rect(o(cx + r * 0.42f - ir, cy - ir), sz(ir * 2, ir * 2))
+            val path = Path().apply {
+                arcTo(outer, -55f, -250f, true)
+                arcTo(inner, 79f, 202f, false)
+                close()
+            }
+            drawPath(path, brush)
+        }
+        when (kind) {
+            IconKind.WALLET -> {
+                drawRoundRect(accent, o(30f, 14f), sz(42f, 30f), CornerRadius(6f * u, 6f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFFFD6EC))),
+                    o(10f, 34f), sz(80f, 54f), CornerRadius(14f * u, 14f * u))
+                drawRoundRect(navy.copy(alpha = 0.88f), o(56f, 50f), sz(34f, 24f),
+                    CornerRadius(12f * u, 12f * u))
+                drawCircle(accent, 7f * u, o(68f, 62f))
+                drawCircle(Color.White, 3f * u, o(68f, 62f))
+                drawLine(pink, o(20f, 48f), o(44f, 48f), 5f * u, StrokeCap.Round)
+            }
+            IconKind.BAG -> {
+                drawArc(accent, 180f, 180f, false, o(32f, 12f), sz(36f, 40f),
+                    style = Stroke(6.5f * u, cap = StrokeCap.Round))
+                val bag = Path().apply {
+                    moveTo(20f * u, 36f * u); lineTo(80f * u, 36f * u)
+                    lineTo(86f * u, 90f * u); lineTo(14f * u, 90f * u); close()
+                }
+                drawPath(bag, Brush.verticalGradient(listOf(Color.White, Color(0xFFFFE3A3))))
+                drawPath(heartPath(50f, 64f, 34f),
+                    Brush.verticalGradient(listOf(Color(0xFFFF8FC7), pink)))
+                sparkle(76f, 26f, 9f, accent)
+            }
+            IconKind.CLIPBOARD -> {
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFFE3A3), accent)),
+                    o(22f, 12f), sz(56f, 80f), CornerRadius(10f * u, 10f * u))
+                drawRoundRect(Color.White, o(29f, 24f), sz(42f, 60f),
+                    CornerRadius(6f * u, 6f * u))
+                drawRoundRect(navy, o(39f, 5f), sz(22f, 15f), CornerRadius(6f * u, 6f * u))
+                drawCircle(accent, 4f * u, o(50f, 12.5f))
+                listOf(38f, 52f, 66f).forEach { y ->
+                    drawLine(Color(0xFF00A86B), o(35f, y), o(39f, y + 4f), 4.5f * u, StrokeCap.Round)
+                    drawLine(Color(0xFF00A86B), o(39f, y + 4f), o(45f, y - 4f), 4.5f * u, StrokeCap.Round)
+                    drawLine(navy.copy(alpha = 0.55f), o(49f, y), o(65f, y), 5f * u, StrokeCap.Round)
+                }
+            }
+            IconKind.HEART -> {
+                drawPath(heartPath(48f, 54f, 72f),
+                    Brush.verticalGradient(listOf(Color(0xFFFF8FC7), pink, Color(0xFFD81B9A))))
+                drawPath(heartPath(36f, 40f, 26f), Color.White.copy(alpha = 0.35f))
+                sparkle(80f, 24f, 11f, accent)
+                sparkle(18f, 74f, 8f, accent)
+            }
+            IconKind.CALENDAR -> {
+                drawRoundRect(Color.White, o(13f, 18f), sz(74f, 68f),
+                    CornerRadius(10f * u, 10f * u))
+                val band = Path().apply {
+                    moveTo(13f * u, 28f * u)
+                    quadraticBezierTo(13f * u, 18f * u, 23f * u, 18f * u)
+                    lineTo(77f * u, 18f * u)
+                    quadraticBezierTo(87f * u, 18f * u, 87f * u, 28f * u)
+                    lineTo(87f * u, 38f * u); lineTo(13f * u, 38f * u); close()
+                }
+                drawPath(band, Brush.horizontalGradient(listOf(pink, Color(0xFFD81B9A))))
+                drawLine(navy, o(31f, 10f), o(31f, 26f), 7f * u, StrokeCap.Round)
+                drawLine(navy, o(69f, 10f), o(69f, 26f), 7f * u, StrokeCap.Round)
+                for (r in 0..2) for (c in 0..3) {
+                    val dotColor = if (r == 1 && c == 2) pink else navy.copy(alpha = 0.45f)
+                    drawCircle(dotColor, 4.2f * u, o(27f + c * 15f, 50f + r * 13f))
+                }
+                drawCircle(Color.White, 17f * u, o(76f, 78f))
+                drawCircle(accent, 17f * u, o(76f, 78f), style = Stroke(4.5f * u))
+                drawLine(navy, o(76f, 78f), o(76f, 68f), 4.5f * u, StrokeCap.Round)
+                drawLine(navy, o(76f, 78f), o(83f, 81f), 4.5f * u, StrokeCap.Round)
+            }
+            IconKind.ROBOT -> {
+                drawLine(tint, o(50f, 22f), o(50f, 10f), 6f * u, StrokeCap.Round)
+                drawCircle(accent.copy(alpha = 0.4f), 10f * u, o(50f, 9f))
+                drawCircle(accent, 6f * u, o(50f, 9f))
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8FA8FF), Color(0xFF3D7BFF))),
+                    o(6f, 42f), sz(11f, 22f), CornerRadius(5f * u, 5f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF8FA8FF), Color(0xFF3D7BFF))),
+                    o(83f, 42f), sz(11f, 22f), CornerRadius(5f * u, 5f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFC9D6FF))),
+                    o(15f, 22f), sz(70f, 62f), CornerRadius(24f * u, 24f * u))
+                drawRoundRect(navy, o(25f, 33f), sz(50f, 40f), CornerRadius(18f * u, 18f * u))
+                drawArc(cyan, 180f, 180f, false, o(32f, 46f), sz(13f, 11f),
+                    style = Stroke(5f * u, cap = StrokeCap.Round))
+                drawArc(cyan, 180f, 180f, false, o(55f, 46f), sz(13f, 11f),
+                    style = Stroke(5f * u, cap = StrokeCap.Round))
+                drawArc(cyan, 25f, 130f, false, o(42f, 52f), sz(16f, 12f),
+                    style = Stroke(4.5f * u, cap = StrokeCap.Round))
+                drawCircle(pink.copy(alpha = 0.65f), 5f * u, o(33f, 62f))
+                drawCircle(pink.copy(alpha = 0.65f), 5f * u, o(67f, 62f))
+            }
+            IconKind.FAMILY -> {
+                fun figure(cx: Float, headY: Float, r: Float, bodyW: Float, bodyH: Float, color: Color) {
+                    drawCircle(Color(0xFFFFD9B3), r * u, o(cx, headY))
+                    drawArc(Color(0xFF5D4037), 180f, 180f, true,
+                        o(cx - r, headY - r), sz(r * 2, r * 2))
+                    drawRoundRect(color, o(cx - bodyW / 2, headY + r + 2f), sz(bodyW, bodyH),
+                        CornerRadius(bodyW * 0.45f * u, bodyW * 0.45f * u))
+                }
+                figure(28f, 26f, 12f, 27f, 48f, Color(0xFF42A5F5))
+                figure(72f, 26f, 12f, 27f, 48f, pink)
+                figure(50f, 48f, 10f, 24f, 38f, accent)
+                drawPath(heartPath(50f, 18f, 20f), pink)
+            }
+            IconKind.TASKS -> {
+                listOf(24f, 50f, 76f).forEachIndexed { i, y ->
+                    val done = i < 2
+                    drawCircle(if (done) Color(0xFF00C853) else Color.Transparent,
+                        11f * u, o(20f, y))
+                    drawCircle(Color.White, 11f * u, o(20f, y), style = Stroke(4.5f * u))
+                    if (done) {
+                        drawLine(Color.White, o(14.5f, y), o(18.5f, y + 4.5f), 4.5f * u, StrokeCap.Round)
+                        drawLine(Color.White, o(18.5f, y + 4.5f), o(26f, y - 5f), 4.5f * u, StrokeCap.Round)
+                    }
+                    drawRoundRect(Color.White.copy(alpha = if (done) 0.95f else 0.6f),
+                        o(40f, y - 5f), sz(if (i == 1) 38f else 48f, 10f),
+                        CornerRadius(5f * u, 5f * u))
+                }
+            }
+            IconKind.GAME -> {
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFC9D6FF))),
+                    o(8f, 32f), sz(84f, 42f), CornerRadius(21f * u, 21f * u))
+                drawCircle(Color.White, 13f * u, o(16f, 72f))
+                drawCircle(Color.White, 13f * u, o(84f, 72f))
+                drawLine(navy, o(30f, 45f), o(30f, 63f), 8f * u, StrokeCap.Round)
+                drawLine(navy, o(21f, 54f), o(39f, 54f), 8f * u, StrokeCap.Round)
+                drawCircle(pink, 6f * u, o(68f, 46f))
+                drawCircle(accent, 6f * u, o(79f, 56f))
+                drawCircle(Color(0xFF00C853), 6f * u, o(68f, 66f))
+                drawCircle(Color(0xFF29B6F6), 6f * u, o(57f, 56f))
+            }
+            IconKind.BOOK -> {
+                val cap = Path().apply {
+                    moveTo(50f * u, 24f * u); lineTo(94f * u, 44f * u)
+                    lineTo(50f * u, 64f * u); lineTo(6f * u, 44f * u); close()
+                }
+                drawPath(cap, Brush.verticalGradient(listOf(Color.White, Color(0xFFFFE3A3))))
+                val head = Path().apply {
+                    moveTo(28f * u, 54f * u)
+                    quadraticBezierTo(50f * u, 70f * u, 72f * u, 54f * u)
+                    lineTo(72f * u, 74f * u)
+                    quadraticBezierTo(50f * u, 88f * u, 28f * u, 74f * u)
+                    close()
+                }
+                drawPath(head, navy.copy(alpha = 0.9f))
+                drawLine(accent, o(88f, 48f), o(88f, 72f), 5f * u, StrokeCap.Round)
+                drawCircle(accent, 6.5f * u, o(88f, 78f))
+            }
+            IconKind.MOSQUE -> {
+                crescent(50f, 13f, 9f, Brush.verticalGradient(listOf(Color(0xFFFFF3C4), accent)))
+                drawRect(tint, o(10f, 42f), sz(8f, 48f))
+                drawRect(tint, o(82f, 42f), sz(8f, 48f))
+                listOf(14f, 86f).forEach { cx ->
+                    val cap = Path().apply {
+                        moveTo((cx - 8f) * u, 44f * u)
+                        quadraticBezierTo(cx * u, 24f * u, (cx + 8f) * u, 44f * u)
+                        close()
+                    }
+                    drawPath(cap, accent)
+                    drawCircle(accent, 3f * u, o(cx, 30f))
+                }
+                drawRect(tint, o(24f, 58f), sz(52f, 32f))
+                val dome = Path().apply {
+                    moveTo(28f * u, 60f * u)
+                    cubicTo(28f * u, 38f * u, 40f * u, 30f * u, 50f * u, 26f * u)
+                    cubicTo(60f * u, 30f * u, 72f * u, 38f * u, 72f * u, 60f * u)
+                    close()
+                }
+                drawPath(dome, Brush.verticalGradient(listOf(Color(0xFF69F0AE), Color(0xFF00A86B))))
+                val door = Path().apply {
+                    moveTo(43f * u, 90f * u); lineTo(43f * u, 74f * u)
+                    quadraticBezierTo(50f * u, 64f * u, 57f * u, 74f * u)
+                    lineTo(57f * u, 90f * u); close()
+                }
+                drawPath(door, navy)
+                drawCircle(accent, 3.5f * u, o(33f, 72f))
+                drawCircle(accent, 3.5f * u, o(67f, 72f))
+            }
+            IconKind.GRID -> {
+                val cells = listOf(16f to 16f, 54f to 16f, 16f to 54f, 54f to 54f)
+                cells.forEachIndexed { i, (x, y) ->
+                    drawRoundRect(if (i % 2 == 0) tint else accent, o(x, y), sz(30f, 30f),
+                        CornerRadius(9f * u, 9f * u))
+                }
+            }
+            IconKind.CLOCK -> {
+                drawCircle(navy.copy(alpha = 0.35f), 40f * u, o(50f, 50f))
+                drawCircle(tint, 40f * u, o(50f, 50f), style = Stroke(7f * u))
+                for (i in 0 until 12) {
+                    val a = Math.toRadians(i * 30.0)
+                    drawCircle(accent, 2.6f * u,
+                        o(50f + 31f * cos(a).toFloat(), 50f + 31f * sin(a).toFloat()))
+                }
+                drawLine(tint, o(50f, 50f), o(50f, 30f), 7f * u, StrokeCap.Round)
+                drawLine(accent, o(50f, 50f), o(64f, 58f), 7f * u, StrokeCap.Round)
+                drawCircle(accent, 5f * u, o(50f, 50f))
+            }
+            IconKind.HOUSE -> {
+                drawRect(Color(0xFFB0BEC5), o(70f, 26f), sz(10f, 18f))
+                val roof = Path().apply {
+                    moveTo(6f * u, 50f * u); lineTo(50f * u, 14f * u); lineTo(94f * u, 50f * u)
+                    lineTo(84f * u, 50f * u); lineTo(50f * u, 25f * u); lineTo(16f * u, 50f * u)
+                    close()
+                }
+                drawPath(roof, Brush.verticalGradient(listOf(Color(0xFFFF8FC7), pink)))
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFFFE3A3))),
+                    o(20f, 48f), sz(60f, 42f), CornerRadius(6f * u, 6f * u))
+                val door = Path().apply {
+                    moveTo(42f * u, 90f * u); lineTo(42f * u, 68f * u)
+                    quadraticBezierTo(50f * u, 59f * u, 58f * u, 68f * u)
+                    lineTo(58f * u, 90f * u); close()
+                }
+                drawPath(door, Color(0xFF8D5A2B))
+                drawCircle(accent, 3f * u, o(54f, 78f))
+                drawRoundRect(cyan, o(26f, 58f), sz(11f, 11f), CornerRadius(3f * u, 3f * u))
+                drawRoundRect(cyan, o(63f, 58f), sz(11f, 11f), CornerRadius(3f * u, 3f * u))
+                drawPath(heartPath(50f, 40f, 18f), pink)
+            }
+            IconKind.CHART -> {
+                drawLine(tint, o(14f, 88f), o(90f, 88f), 6f * u, StrokeCap.Round)
+                val bars = listOf(
+                    Triple(20f, 34f, Color(0xFF00C853)),
+                    Triple(42f, 52f, Color(0xFF29B6F6)),
+                    Triple(64f, 70f, pink)
+                )
+                bars.forEach { (x, hgt, color) ->
+                    drawRoundRect(color, o(x, 88f - hgt), sz(16f, hgt),
+                        CornerRadius(5f * u, 5f * u))
+                }
+                val arrow = Path().apply {
+                    moveTo(18f * u, 48f * u); lineTo(44f * u, 32f * u)
+                    lineTo(62f * u, 38f * u); lineTo(86f * u, 14f * u)
+                }
+                drawPath(arrow, accent, style = Stroke(6f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                val head = Path().apply {
+                    moveTo(72f * u, 12f * u); lineTo(88f * u, 12f * u); lineTo(88f * u, 28f * u)
+                }
+                drawPath(head, accent, style = Stroke(6f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            IconKind.PERSON -> {
+                drawCircle(Brush.verticalGradient(listOf(Color(0xFFFFD9B3), Color(0xFFFFBE8A))),
+                    19f * u, o(50f, 34f))
+                drawArc(Color(0xFF5D4037), 180f, 180f, true, o(31f, 15f), sz(38f, 38f))
+                val shoulders = Path().apply {
+                    moveTo(14f * u, 92f * u)
+                    cubicTo(16f * u, 66f * u, 32f * u, 58f * u, 50f * u, 58f * u)
+                    cubicTo(68f * u, 58f * u, 84f * u, 66f * u, 86f * u, 92f * u)
+                    close()
+                }
+                drawPath(shoulders, Brush.verticalGradient(listOf(Color(0xFF8FA8FF), Color(0xFF3D7BFF))))
+                drawPath(heartPath(50f, 76f, 20f), pink)
+            }
+            IconKind.STAR -> {
+                drawCircle(accent.copy(alpha = 0.30f), 44f * u, o(50f, 52f))
+                drawPath(starPath(50f, 52f, 42f, 18f),
+                    Brush.verticalGradient(listOf(Color(0xFFFFF3C4), accent, Color(0xFFD48806))))
+                drawPath(starPath(50f, 52f, 42f, 18f), Color.White.copy(alpha = 0.7f),
+                    style = Stroke(2.5f * u, join = StrokeJoin.Round))
+            }
+            IconKind.VOICE -> {
+                val heights = listOf(26f, 48f, 70f, 48f, 26f)
+                heights.forEachIndexed { i, hgt ->
+                    drawRoundRect(tint, o(14f + i * 16f, 50f - hgt / 2), sz(9f, hgt),
+                        CornerRadius(4.5f * u, 4.5f * u))
+                }
+            }
+            IconKind.SHIELD -> {
+                val shield = Path().apply {
+                    moveTo(50f * u, 8f * u)
+                    cubicTo(64f * u, 16f * u, 78f * u, 18f * u, 88f * u, 18f * u)
+                    cubicTo(88f * u, 52f * u, 76f * u, 78f * u, 50f * u, 94f * u)
+                    cubicTo(24f * u, 78f * u, 12f * u, 52f * u, 12f * u, 18f * u)
+                    cubicTo(22f * u, 18f * u, 36f * u, 16f * u, 50f * u, 8f * u)
+                    close()
+                }
+                drawPath(shield, Brush.verticalGradient(listOf(Color(0xFF42A5F5), Color(0xFF1565C0))))
+                drawPath(shield, accent, style = Stroke(4f * u, join = StrokeJoin.Round))
+                drawLine(Color.White, o(34f, 50f), o(46f, 63f), 8f * u, StrokeCap.Round)
+                drawLine(Color.White, o(46f, 63f), o(68f, 36f), 8f * u, StrokeCap.Round)
+            }
+            IconKind.COIN -> {
+                drawCircle(accent.copy(alpha = 0.55f), 30f * u, o(66f, 34f))
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF3C4), accent, Color(0xFFD48806)),
+                    center = o(42f, 58f), radius = 38f * u), 36f * u, o(42f, 58f))
+                drawCircle(Color.White.copy(alpha = 0.85f), 27f * u, o(42f, 58f),
+                    style = Stroke(3.5f * u))
+                drawPath(starPath(42f, 58f, 17f, 7.5f), Color.White)
+                sparkle(80f, 72f, 10f, accent)
+            }
+            IconKind.SEND -> {
+                val plane = Path().apply {
+                    moveTo(8f * u, 50f * u); lineTo(92f * u, 10f * u)
+                    lineTo(58f * u, 92f * u); lineTo(42f * u, 62f * u); close()
+                }
+                drawPath(plane, Brush.linearGradient(listOf(Color.White, cyan)))
+                drawLine(navy.copy(alpha = 0.6f), o(42f, 62f), o(92f, 10f), 4f * u, StrokeCap.Round)
+                sparkle(20f, 82f, 8f, accent)
+            }
+            IconKind.PLUS -> {
+                drawCircle(Color.White.copy(alpha = 0.22f), 42f * u, o(50f, 50f))
+                drawCircle(accent, 42f * u, o(50f, 50f), style = Stroke(6f * u))
+                drawLine(tint, o(50f, 30f), o(50f, 70f), 10f * u, StrokeCap.Round)
+                drawLine(tint, o(30f, 50f), o(70f, 50f), 10f * u, StrokeCap.Round)
+            }
+            IconKind.TRASH -> {
+                drawLine(tint, o(16f, 26f), o(84f, 26f), 8f * u, StrokeCap.Round)
+                drawArc(tint, 180f, 180f, false, o(38f, 8f), sz(24f, 22f),
+                    style = Stroke(7f * u, cap = StrokeCap.Round))
+                val bin = Path().apply {
+                    moveTo(24f * u, 34f * u); lineTo(76f * u, 34f * u)
+                    lineTo(70f * u, 90f * u); lineTo(30f * u, 90f * u); close()
+                }
+                drawPath(bin, tint.copy(alpha = 0.28f))
+                drawPath(bin, tint, style = Stroke(6f * u, join = StrokeJoin.Round))
+                listOf(40f, 50f, 60f).forEach { x ->
+                    drawLine(accent, o(x, 46f), o(x, 78f), 5.5f * u, StrokeCap.Round)
+                }
+            }
+            IconKind.SPARKLE -> {
+                sparkle(44f, 52f, 36f, accent)
+                sparkle(78f, 24f, 14f, Color.White)
+                sparkle(76f, 76f, 10f, pink)
+            }
+            IconKind.MOON -> {
+                drawCircle(accent.copy(alpha = 0.28f), 46f * u, o(50f, 50f))
+                crescent(46f, 50f, 40f,
+                    Brush.verticalGradient(listOf(Color(0xFFFFF3C4), accent, Color(0xFFD48806))))
+                sparkle(78f, 26f, 11f, Color.White)
+            }
+            IconKind.CHEVRON -> {
+                val chev = Path().apply {
+                    moveTo(64f * u, 24f * u); lineTo(36f * u, 50f * u); lineTo(64f * u, 76f * u)
+                }
+                drawPath(chev, tint, style = Stroke(11f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+        }
+    }
+}
+
+@Composable
+fun IconBadge(kind: IconKind, badgeSize: androidx.compose.ui.unit.Dp,
+              iconSize: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(badgeSize)
+            .shadow(10.dp, CircleShape)
+            .clip(CircleShape)
+            .background(Brush.radialGradient(
+                listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.10f))))
+            .border(1.5.dp, Color.White.copy(alpha = 0.65f), CircleShape),
+        contentAlignment = Alignment.Center
+    ) { DrawnIcon(kind, Modifier.size(iconSize)) }
 }
 
 class MainActivity : ComponentActivity() {
@@ -258,20 +669,43 @@ fun StarryBackground(modifier: Modifier = Modifier) {
             )
         )
     ) {
-        // soft nebula glows
-        drawCircle(Color(0xFF3D2B8F).copy(alpha = 0.35f), size.width * 0.55f,
-            Offset(size.width * 0.85f, size.height * 0.10f))
-        drawCircle(Color(0xFF0D47A1).copy(alpha = 0.30f), size.width * 0.45f,
-            Offset(size.width * 0.05f, size.height * 0.35f))
-        drawCircle(Color(0xFF6A1B9A).copy(alpha = 0.22f), size.width * 0.50f,
-            Offset(size.width * 0.55f, size.height * 0.75f))
-        // small glowing crescent, top corner, away from the title
-        val moonC = Offset(size.width * 0.10f, size.height * 0.045f)
-        val moonR = size.minDimension * 0.045f
-        drawCircle(Color(0xFFFFE9B0).copy(alpha = 0.25f), moonR * 2.1f, moonC)
-        drawCircle(Color(0xFFFFF3C4), moonR, moonC)
-        drawCircle(Color(0xFF081038), moonR * 0.88f,
-            Offset(moonC.x + moonR * 0.45f, moonC.y - moonR * 0.25f))
+        // soft nebula glows (radial, fading to transparent)
+        fun nebula(color: Color, radius: Float, center: Offset) {
+            drawCircle(
+                Brush.radialGradient(listOf(color, Color.Transparent),
+                    center = center, radius = radius),
+                radius, center
+            )
+        }
+        nebula(Color(0xFF5E35B1).copy(alpha = 0.45f), size.width * 0.62f,
+            Offset(size.width * 0.88f, size.height * 0.08f))
+        nebula(Color(0xFF1565C0).copy(alpha = 0.40f), size.width * 0.52f,
+            Offset(size.width * 0.02f, size.height * 0.34f))
+        nebula(Color(0xFFAD1457).copy(alpha = 0.26f), size.width * 0.55f,
+            Offset(size.width * 0.55f, size.height * 0.78f))
+        nebula(Color(0xFF00838F).copy(alpha = 0.22f), size.width * 0.42f,
+            Offset(size.width * 0.95f, size.height * 0.55f))
+        // glowing golden crescent with halo (drawn shape, no grey disc)
+        val moonC = Offset(size.width * 0.085f, size.height * 0.040f)
+        val moonR = size.minDimension * 0.038f
+        drawCircle(
+            Brush.radialGradient(
+                listOf(Gold.copy(alpha = 0.45f), Gold.copy(alpha = 0.12f), Color.Transparent),
+                center = moonC, radius = moonR * 3.2f),
+            moonR * 3.2f, moonC
+        )
+        val moonOuter = Rect(moonC.x - moonR, moonC.y - moonR, moonC.x + moonR, moonC.y + moonR)
+        val moonInnerR = moonR * 0.84f
+        val moonInner = Rect(moonC.x + moonR * 0.42f - moonInnerR, moonC.y - moonInnerR,
+            moonC.x + moonR * 0.42f + moonInnerR, moonC.y + moonInnerR)
+        val moonPath = Path().apply {
+            arcTo(moonOuter, -55f, -250f, true)
+            arcTo(moonInner, 79f, 202f, false)
+            close()
+        }
+        drawPath(moonPath, Brush.verticalGradient(
+            listOf(Color(0xFFFFF8DC), Gold, Color(0xFFD48806))))
+        drawCircle(Color.White, 3f, Offset(moonC.x + moonR * 1.5f, moonC.y - moonR * 0.7f))
         // shooting star
         val sx = size.width * 0.78f; val sy = size.height * 0.03f
         drawLine(Color.White.copy(alpha = 0.85f), Offset(sx, sy),
@@ -319,12 +753,19 @@ fun MosqueSkyline(modifier: Modifier = Modifier) {
             drawPath(cap, color)
             // crescent finial
             drawCircle(windowGold, 3.2f, Offset(cx, top - h * 0.045f))
-            // lit windows down the shaft
+            // lit arched windows down the shaft
             var wy = top + h * 0.38f
             while (wy < horizon - h * 0.06f) {
-                drawRoundRect(windowGold.copy(alpha = 0.95f),
-                    Offset(cx - bodyW * 0.16f, wy), Size(bodyW * 0.32f, h * 0.05f),
-                    CornerRadius(6f, 6f))
+                val ww = bodyW * 0.34f; val wh = h * 0.055f
+                val win = Path().apply {
+                    moveTo(cx - ww / 2, wy + wh)
+                    lineTo(cx - ww / 2, wy + ww / 2)
+                    arcTo(Rect(cx - ww / 2, wy, cx + ww / 2, wy + ww), 180f, 180f, false)
+                    lineTo(cx + ww / 2, wy + wh)
+                    close()
+                }
+                drawCircle(windowGold.copy(alpha = 0.20f), ww * 1.1f, Offset(cx, wy + wh / 2))
+                drawPath(win, windowGold.copy(alpha = 0.95f))
                 wy += h * 0.13f
             }
         }
@@ -357,29 +798,66 @@ fun MosqueSkyline(modifier: Modifier = Modifier) {
         // near minarets
         minaret(w * 0.135f, h * 0.06f, w * 0.055f, silhouette)
         minaret(w * 0.865f, h * 0.03f, w * 0.055f, silhouette)
-        // arched golden windows on hall + wings
+        // arched golden windows on hall + wings (varied heights, glowing)
         val rnd = Random(7)
+        fun archWindow(cx: Float, baseY: Float, ww: Float, wh: Float, alpha: Float) {
+            drawCircle(windowGold.copy(alpha = 0.16f), ww * 1.5f, Offset(cx, baseY - wh / 2))
+            val win = Path().apply {
+                moveTo(cx - ww / 2, baseY)
+                lineTo(cx - ww / 2, baseY - wh + ww / 2)
+                arcTo(Rect(cx - ww / 2, baseY - wh, cx + ww / 2, baseY - wh + ww),
+                    180f, 180f, false)
+                lineTo(cx + ww / 2, baseY)
+                close()
+            }
+            drawPath(win, Brush.verticalGradient(
+                listOf(Color(0xFFFFF3C4).copy(alpha = alpha),
+                    windowGold.copy(alpha = alpha))))
+            drawLine(Color(0xFF0A1038).copy(alpha = 0.55f),
+                Offset(cx, baseY - wh + ww * 0.3f), Offset(cx, baseY), strokeWidth = 1.6f)
+        }
+        val windowXs = mutableListOf<Float>()
+        val heights = listOf(0.11f, 0.15f, 0.12f, 0.17f, 0.20f, 0.17f, 0.12f, 0.15f, 0.11f)
         for (i in 0 until 9) {
-            val wx = hallL + (hallR - hallL) * (0.08f + i * 0.105f)
-            drawRoundRect(windowGold.copy(alpha = 0.92f),
-                Offset(wx, hallTop + h * 0.10f), Size(w * 0.020f, h * 0.13f),
-                CornerRadius(10f, 10f))
+            val cx = hallL + (hallR - hallL) * (0.09f + i * 0.1025f)
+            windowXs.add(cx)
+            archWindow(cx, horizon - h * 0.035f, w * 0.024f, h * heights[i],
+                0.80f + (i % 3) * 0.08f)
         }
         for (i in 0 until 3) {
-            drawRoundRect(windowGold.copy(alpha = 0.85f),
-                Offset(w * (0.185f + i * 0.04f), h * 0.58f), Size(w * 0.016f, h * 0.08f),
-                CornerRadius(8f, 8f))
-            drawRoundRect(windowGold.copy(alpha = 0.85f),
-                Offset(w * (0.725f + i * 0.04f), h * 0.58f), Size(w * 0.016f, h * 0.08f),
-                CornerRadius(8f, 8f))
+            archWindow(w * (0.195f + i * 0.04f), horizon - h * 0.03f,
+                w * 0.018f, h * (0.07f + i * 0.015f), 0.85f)
+            archWindow(w * (0.735f + i * 0.04f), horizon - h * 0.03f,
+                w * 0.018f, h * (0.10f - i * 0.015f), 0.85f)
         }
         // lake
         drawRect(
             Brush.verticalGradient(listOf(Color(0xFF0B1B5E), Color(0xFF05081F))),
             Offset(0f, horizon), Size(w, h - horizon)
         )
-        // golden reflections
-        for (i in 0 until 46) {
+        // window light reflections shimmering on the lake
+        windowXs.forEach { cx ->
+            for (k in 0 until 4) {
+                val ry = horizon + (h - horizon) * (0.10f + k * 0.20f)
+                val len = w * (0.030f - k * 0.005f)
+                val jitter = (rnd.nextFloat() - 0.5f) * w * 0.012f
+                drawLine(windowGold.copy(alpha = 0.55f - k * 0.11f),
+                    Offset(cx - len / 2 + jitter, ry), Offset(cx + len / 2 + jitter, ry),
+                    strokeWidth = 3f, cap = StrokeCap.Round)
+            }
+        }
+        // moonlight path on the water
+        for (k in 0 until 6) {
+            val ry = horizon + (h - horizon) * (0.08f + k * 0.15f)
+            val len = w * (0.05f - k * 0.005f)
+            val jitter = (rnd.nextFloat() - 0.5f) * w * 0.02f
+            drawLine(Color(0xFFFFF3C4).copy(alpha = 0.5f - k * 0.07f),
+                Offset(w * 0.085f - len / 2 + jitter, ry),
+                Offset(w * 0.085f + len / 2 + jitter, ry),
+                strokeWidth = 3f, cap = StrokeCap.Round)
+        }
+        // golden sparkles
+        for (i in 0 until 60) {
             val rx = w * (0.08f + rnd.nextFloat() * 0.84f)
             val ry = horizon + (h - horizon) * (0.08f + rnd.nextFloat() * 0.85f)
             val len = w * (0.015f + rnd.nextFloat() * 0.05f)
@@ -408,9 +886,9 @@ fun RobotMascot(modifier: Modifier = Modifier) {
             val glowCyan = Color(0xFF7DE8FF)
 
             // raised arm (viewer right) reaching to the hologram
-            drawLine(Color(0xFFDCE6FF), Offset(w * 0.72f, h * 0.62f), Offset(w * 0.97f, h * 0.34f),
+            drawLine(Color(0xFFDCE6FF), Offset(w * 0.72f, h * 0.62f), Offset(w * 0.84f, h * 0.36f),
                 strokeWidth = w * 0.13f, cap = StrokeCap.Round)
-            drawLine(blueTrim.copy(alpha = 0.55f), Offset(w * 0.72f, h * 0.62f), Offset(w * 0.97f, h * 0.34f),
+            drawLine(blueTrim.copy(alpha = 0.55f), Offset(w * 0.72f, h * 0.62f), Offset(w * 0.84f, h * 0.36f),
                 strokeWidth = w * 0.05f, cap = StrokeCap.Round)
             // resting arm (viewer left)
             drawLine(Color(0xFFDCE6FF), Offset(w * 0.26f, h * 0.64f), Offset(w * 0.10f, h * 0.86f),
@@ -462,7 +940,7 @@ fun RobotMascot(modifier: Modifier = Modifier) {
             drawCircle(Gold, w * 0.048f, Offset(w * 0.50f, h * 0.045f))
 
             // glowing house hologram above the raised hand
-            val hx = w * 0.97f; val hy = h * 0.16f; val hs = w * 0.30f
+            val hx = w * 0.79f; val hy = h * 0.15f; val hs = w * 0.27f
             drawCircle(CyanGlow.copy(alpha = 0.18f), hs * 0.85f, Offset(hx, hy))
             val house = Path().apply {
                 moveTo(hx - hs * 0.55f, hy + hs * 0.05f)
@@ -488,8 +966,8 @@ fun RobotMascot(modifier: Modifier = Modifier) {
             figure(hx + hs * 0.02f, hy + hs * 0.50f, hs * 0.54f)
             figure(hx + hs * 0.22f, hy + hs * 0.50f, hs * 0.38f)
             // hand glow
-            drawCircle(CyanGlow.copy(alpha = 0.5f), w * 0.07f, Offset(w * 0.97f, h * 0.34f))
-            drawCircle(Color.White, w * 0.045f, Offset(w * 0.97f, h * 0.34f))
+            drawCircle(CyanGlow.copy(alpha = 0.5f), w * 0.07f, Offset(w * 0.84f, h * 0.36f))
+            drawCircle(Color.White, w * 0.045f, Offset(w * 0.84f, h * 0.36f))
         }
         // chest letter A over the belly panel
         Text(
@@ -533,25 +1011,25 @@ fun FamilyApp() {
                     Screen.MORE -> MoreScreen(onOpen = { screen = it },
                         onShare = { shareSummary(context, expenses, purchases) })
                     Screen.ACCOUNT -> AccountScreen(expenses, purchases, tasks)
-                    Screen.BONDS -> InfoScreen("تعزيز الروابط 💖", listOf(
+                    Screen.BONDS -> InfoScreen("تعزيز الروابط", IconKind.HEART, listOf(
                         "أنشطة عائلية" to "اجلسوا معاً كل يوم ولو ربع ساعة: شاي، حديث، وضحك بدون تلفونات.",
                         "كلمات حلوة" to "قل لأمك وأبيك كلمة طيبة كل يوم، الكلمة الحلوة تقرّب القلوب.",
                         "مساعدة في البيت" to "ساعد في ترتيب البيت أو شراء الأغراض، المساعدة الصغيرة تصنع محبة كبيرة.",
                         "يوم عائلي" to "اختاروا يوماً في الأسبوع لنزهة أو لعبة جماعية مع العائلة كلها."
                     ))
-                    Screen.FUN -> InfoScreen("الترفيه العائلي 🎮", listOf(
+                    Screen.FUN -> InfoScreen("الترفيه العائلي", IconKind.GAME, listOf(
                         "ألعاب جماعية" to "العبوا لعبة ورق أو تخمين مع العائلة، الفائز يختار عشاء الليلة.",
                         "فيلم عائلي" to "شاهدوا فيلم أنيميشن معاً يوم الجمعة مع فشار وعصير.",
                         "مسابقة أسئلة" to "كل واحد يسأل سؤالاً، ومن يجيب أكثر يفوز بلقب بطل العائلة.",
                         "رسم وتلوين" to "ارسموا بيتكم وعائلتكم وعلّقوا الرسمة في الصالة."
                     ))
-                    Screen.EDU -> InfoScreen("التربية والتعليم 🎓", listOf(
+                    Screen.EDU -> InfoScreen("التربية والتعليم", IconKind.BOOK, listOf(
                         "جدول مذاكرة" to "ذاكر كل يوم في نفس الوقت، وابدأ بالمادة الصعبة وأنت نشيط.",
                         "تلخيص الدروس" to "بعد كل درس اكتب أهم 3 نقاط فهمتها، وراجعها قبل النوم.",
                         "أسئلة للمعلم" to "إذا لم تفهم شيئاً اسأل معلمك، السؤال أول طريق الفهم.",
                         "نوم مبكر" to "النوم المبكر يجعلك تركز في المدرسة وتتذكر دروسك."
                     ))
-                    Screen.ISLAM -> InfoScreen("إسلاميات 🕌", listOf(
+                    Screen.ISLAM -> InfoScreen("إسلاميات", IconKind.MOSQUE, listOf(
                         "الصلاة" to "حافظ على الصلوات الخمس في وقتها، الصلاة نور وطمأنينة.",
                         "أذكار الصباح والمساء" to "قل أذكارك كل صباح ومساء تحفظك بإذن الله.",
                         "بر الوالدين" to "أطع والديك وساعدهما وادعُ لهما، رضا الله في رضاهما.",
@@ -567,20 +1045,20 @@ fun FamilyApp() {
 fun shareSummary(context: Context, expenses: List<Expense>, purchases: List<Purchase>) {
     val total = expenses.sumOf { it.amount }
     val sb = StringBuilder()
-    sb.append("🏠 ملخص عائلتنا من تطبيق أثير\n")
+    sb.append("ملخص عائلتنا من تطبيق أثير\n")
     sb.append("التاريخ: ${today()}\n\n")
-    sb.append("🛒 ماذا اشترينا:\n")
+    sb.append("ماذا اشترينا:\n")
     if (purchases.isEmpty()) sb.append("لا توجد مشتريات مسجلة بعد.\n")
     else purchases.forEach {
         sb.append("• ${it.item} — ${money(it.price)} ريال (اشتراه: ${it.buyer})${if (it.done) " ✓" else ""}\n")
     }
-    sb.append("\n💰 المصروف:\n")
+    sb.append("\nالمصروف:\n")
     if (expenses.isEmpty()) sb.append("لا يوجد مصروف مسجل بعد.\n")
     else expenses.takeLast(10).forEach {
         sb.append("• ${it.name} — ${money(it.amount)} ريال (${it.date})\n")
     }
     sb.append("\nالمجموع الكلي للمصروف: ${money(total)} ريال يمني\n")
-    sb.append("معاً.. لحياة أجمل وأسرة سعيدة 💖")
+    sb.append("معاً.. لحياة أجمل وأسرة سعيدة")
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, "ملخص مشتريات ومصروف العائلة")
@@ -594,11 +1072,11 @@ fun shareSummary(context: Context, expenses: List<Expense>, purchases: List<Purc
 @Composable
 fun BottomNav(current: Screen, onSelect: (Screen) -> Unit) {
     val items = listOf(
-        Triple(Screen.MORE, "المزيد", "▦"),
-        Triple(Screen.PURCHASES, "السجل", "🕘"),
-        Triple(Screen.HOME, "الرئيسية", "🏠"),
-        Triple(Screen.STATS, "إحصائيات", "📊"),
-        Triple(Screen.ACCOUNT, "حسابي", "👤")
+        Triple(Screen.MORE, "المزيد", IconKind.GRID),
+        Triple(Screen.PURCHASES, "السجل", IconKind.CLOCK),
+        Triple(Screen.HOME, "الرئيسية", IconKind.HOUSE),
+        Triple(Screen.STATS, "إحصائيات", IconKind.CHART),
+        Triple(Screen.ACCOUNT, "حسابي", IconKind.PERSON)
     )
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
         Row(
@@ -636,7 +1114,7 @@ fun BottomNav(current: Screen, onSelect: (Screen) -> Unit) {
                                 )
                                 .border(2.5.dp, Gold, CircleShape),
                             contentAlignment = Alignment.Center
-                        ) { Text("🏠", fontSize = 27.sp) }
+                        ) { DrawnIcon(IconKind.HOUSE, Modifier.size(36.dp)) }
                         Text(label, color = GoldLight, fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.offset(y = (-10).dp))
@@ -651,7 +1129,8 @@ fun BottomNav(current: Screen, onSelect: (Screen) -> Unit) {
                                     )
                                 ),
                             contentAlignment = Alignment.Center
-                        ) { Text(icon, fontSize = 19.sp) }
+                        ) { DrawnIcon(icon, Modifier.size(26.dp),
+                                tint = if (selected) GoldLight else Color(0xFFB0BEC5)) }
                         Text(label,
                             color = if (selected) Color.White else Color(0xFFB0BEC5),
                             fontSize = 12.sp,
@@ -667,11 +1146,11 @@ fun BottomNav(current: Screen, onSelect: (Screen) -> Unit) {
 
 @Composable
 fun SummaryChip(
-    label: String, value: String, emoji: String,
+    label: String, value: String, icon: IconKind,
     colors: List<Color>, modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
     Box(
-        modifier = modifier.height(128.dp)
+        modifier = modifier.height(134.dp)
             .shadow(12.dp, ArchShape)
             .clip(ArchShape)
             .background(Brush.linearGradient(colors))
@@ -679,12 +1158,18 @@ fun SummaryChip(
     ) {
         Box(Modifier.fillMaxSize().padding(4.dp)
             .border(1.2.dp, Gold.copy(alpha = 0.7f), ArchShape))
+        Box(
+            Modifier.fillMaxSize()
+                .background(Brush.linearGradient(
+                    listOf(Color.White.copy(alpha = 0.28f), Color.Transparent,
+                        Color.Black.copy(alpha = 0.18f))))
+        )
         Column(
-            Modifier.fillMaxSize().padding(top = 20.dp, bottom = 10.dp),
+            Modifier.fillMaxSize().padding(top = 16.dp, bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(emoji, fontSize = 28.sp)
+            IconBadge(icon, 56.dp, 40.dp)
             Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
             Text(value, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
         }
@@ -693,12 +1178,12 @@ fun SummaryChip(
 
 @Composable
 fun GlowCard(
-    title: String, subtitle: String, emoji: String,
+    title: String, subtitle: String, icon: IconKind,
     colors: List<Color>, modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
     val oval = RoundedCornerShape(percent = 50)
     Box(
-        modifier = modifier.height(168.dp)
+        modifier = modifier.height(174.dp)
             .shadow(12.dp, oval)
             .clip(oval)
             .background(Brush.linearGradient(colors))
@@ -707,17 +1192,18 @@ fun GlowCard(
         Box(Modifier.fillMaxSize().padding(4.dp)
             .border(1.2.dp, Gold.copy(alpha = 0.65f), oval))
         Box(
-            Modifier.fillMaxWidth().height(64.dp)
-                .background(Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.30f), Color.Transparent)))
+            Modifier.fillMaxSize()
+                .background(Brush.linearGradient(
+                    listOf(Color.White.copy(alpha = 0.32f), Color.Transparent,
+                        Color.Black.copy(alpha = 0.20f))))
         )
         Column(
             Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(emoji, fontSize = 34.sp)
-            Text(title, color = Color.White, fontSize = 15.sp,
+            IconBadge(icon, 62.dp, 44.dp)
+            Text(title, color = Color.White, fontSize = 15.5.sp,
                 fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
                 lineHeight = 20.sp,
                 style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 2f), 5f)))
@@ -732,7 +1218,7 @@ fun GlowCard(
                 .border(1.dp, Color.White.copy(alpha = 0.8f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text("‹", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            DrawnIcon(IconKind.CHEVRON, Modifier.size(16.dp))
         }
     }
 }
@@ -746,7 +1232,7 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
     ) {
         // Hero scene: robot + golden title over mosque skyline and lake
         Box(
-            Modifier.fillMaxWidth().height(320.dp)
+            Modifier.fillMaxWidth().height(348.dp)
                 .clip(GenericShape { size, _ ->
                     moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width, size.height * 0.82f)
                     quadraticBezierTo(size.width / 2f, size.height * 1.08f, 0f, size.height * 0.82f)
@@ -755,16 +1241,16 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
         ) {
             MosqueSkyline(Modifier.fillMaxWidth().height(150.dp).align(Alignment.BottomCenter))
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 14.dp, top = 38.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RobotMascot(Modifier.size(width = 150.dp, height = 205.dp))
+                RobotMascot(Modifier.size(width = 152.dp, height = 208.dp))
                 Column(
                     Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "أثير", fontFamily = RuqaaFont, fontSize = 64.sp,
+                        "أثير", fontFamily = RuqaaFont, fontSize = 72.sp, lineHeight = 86.sp,
                         fontWeight = FontWeight.Bold,
                         style = TextStyle(
                             brush = Brush.verticalGradient(
@@ -787,8 +1273,12 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
                         fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
                         style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.6f), Offset(0f, 2f), 6f)))
                     Spacer(Modifier.height(4.dp))
-                    Text("«معاً.. لحياة أجمل وأسرة سعيدة» ♡", color = GoldLight, fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("«معاً.. لحياة أجمل وأسرة سعيدة»", color = GoldLight, fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        DrawnIcon(IconKind.HEART, Modifier.size(17.dp))
+                    }
                 }
             }
         }
@@ -804,7 +1294,7 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
                         RoundedCornerShape(50))
                     .padding(vertical = 12.dp, horizontal = 18.dp)
             ) {
-                Text("⭐", fontSize = 24.sp, modifier = Modifier.align(Alignment.CenterStart))
+                DrawnIcon(IconKind.STAR, Modifier.align(Alignment.CenterStart).size(34.dp))
                 Column(
                     Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -822,46 +1312,40 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
                         .border(1.5.dp, CyanGlow, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        listOf(10, 18, 26, 18, 10).forEach { hgt ->
-                            Box(Modifier.width(4.dp).height(hgt.dp).clip(RoundedCornerShape(2.dp))
-                                .background(Color.White))
-                        }
-                    }
+                    DrawnIcon(IconKind.VOICE, Modifier.size(32.dp))
                 }
             }
             Spacer(Modifier.height(16.dp))
             // Summary chips row (like the web app)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SummaryChip("المصروف", "${money(expensesTotal)} ر.ي", "👛",
+                SummaryChip("المصروف", "${money(expensesTotal)} ر.ي", IconKind.WALLET,
                     listOf(Color(0xFF0B5D3B), Color(0xFF00A86B)), Modifier.weight(1f)) { onOpen(Screen.EXPENSES) }
-                SummaryChip("المشتريات", "${money(purchasesTotal)} ر.ي", "🛍️",
+                SummaryChip("المشتريات", "${money(purchasesTotal)} ر.ي", IconKind.BAG,
                     listOf(Color(0xFFB85C00), Color(0xFFFF9100)), Modifier.weight(1f)) { onOpen(Screen.PURCHASES) }
-                SummaryChip("مهام قادمة", "$upcomingTasks", "📋",
+                SummaryChip("مهام قادمة", "$upcomingTasks", IconKind.CLIPBOARD,
                     listOf(Color(0xFF0D3B8F), Color(0xFF2196F3)), Modifier.weight(1f)) { onOpen(Screen.SCHEDULE) }
             }
             Spacer(Modifier.height(16.dp))
             // Section cards: 4 per row, tall ovals (like the web app)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                GlowCard("تعزيز الروابط", "", "💖",
+                GlowCard("تعزيز الروابط", "", IconKind.HEART,
                     listOf(Color(0xFFFF8F00), Color(0xFFFFB300), OrangeGlow), Modifier.weight(1f)) { onOpen(Screen.BONDS) }
-                GlowCard("تنظيم الأسرة", "", "📅",
+                GlowCard("تنظيم الأسرة", "", IconKind.CALENDAR,
                     listOf(Color(0xFF00A86B), Color(0xFF00C853), Color(0xFF69F0AE)), Modifier.weight(1f)) { onOpen(Screen.SCHEDULE) }
-                GlowCard("محادثة ذكية", "", "🤖",
+                GlowCard("محادثة ذكية", "", IconKind.ROBOT,
                     listOf(Color(0xFF1565C0), Color(0xFF2196F3), CyanGlow), Modifier.weight(1f)) { onOpen(Screen.CHAT) }
-                GlowCard("حل مشاكل العائلة", "", "👨‍👩‍👧",
+                GlowCard("حل مشاكل العائلة", "", IconKind.FAMILY,
                     listOf(Color(0xFF8E24AA), Color(0xFFAB47BC), PinkGlow), Modifier.weight(1f)) { onOpen(Screen.ADVICE) }
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                GlowCard("مهامي العائلية", "", "📋",
+                GlowCard("مهامي العائلية", "", IconKind.TASKS,
                     listOf(Color(0xFF6A1B9A), Color(0xFF8E24AA), PinkGlow), Modifier.weight(1f)) { onOpen(Screen.SCHEDULE) }
-                GlowCard("الترفيه العائلي", "", "🎮",
+                GlowCard("الترفيه العائلي", "", IconKind.GAME,
                     listOf(Color(0xFF0277BD), Color(0xFF29B6F6), CyanGlow), Modifier.weight(1f)) { onOpen(Screen.FUN) }
-                GlowCard("التربية والتعليم", "", "🎓",
+                GlowCard("التربية والتعليم", "", IconKind.BOOK,
                     listOf(Color(0xFFEF6C00), Color(0xFFFF9100), Color(0xFFFFB300)), Modifier.weight(1f)) { onOpen(Screen.EDU) }
-                GlowCard("إسلاميات", "", "🕌",
+                GlowCard("إسلاميات", "", IconKind.MOSQUE,
                     listOf(Color(0xFF1B7A43), Color(0xFF00A86B), TealGlow), Modifier.weight(1f)) { onOpen(Screen.ISLAM) }
             }
             Spacer(Modifier.height(16.dp))
@@ -876,7 +1360,11 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
                     .padding(16.dp)
             ) {
                 Column {
-                    Text("💰 مال العائلة", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DrawnIcon(IconKind.COIN, Modifier.size(30.dp))
+                        Text("مال العائلة", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                    }
                     Spacer(Modifier.height(6.dp))
                     Text("مجموع المصروف المسجل: ${money(expensesTotal)} ريال يمني",
                         color = Color.White, fontWeight = FontWeight.Bold)
@@ -899,31 +1387,33 @@ fun HomeScreen(expensesTotal: Double, purchasesTotal: Double, purchasesCount: In
                     Button(onClick = onShare, modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))) {
-                        Text("📩 إرسال ملخص لأبي وأمي", color = Color.White, fontWeight = FontWeight.ExtraBold)
+                        DrawnIcon(IconKind.SEND, Modifier.size(22.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("إرسال ملخص لأبي وأمي", color = Color.White, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
             // Info panels like the reference image
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                InfoPanel("مميزات أثير 🛡️",
-                    "ذكاء اصطناعي متقدم ✓\nحلول عملية ومناسبة ✓\nخصوصية وأمان تام ✓\nواجهة سهلة وجميلة ✓\nآمن دائماً ✅",
-                    Modifier.weight(1f))
-                InfoPanel("أقوال ملهمة ⭐",
+                InfoPanel("مميزات أثير",
+                    "ذكاء اصطناعي متقدم ✓\nحلول عملية ومناسبة ✓\nخصوصية وأمان تام ✓\nواجهة سهلة وجميلة ✓\nآمن دائماً ✓",
+                    Modifier.weight(1f), IconKind.SHIELD)
+                InfoPanel("أقوال ملهمة",
                     "«الأسرة هي السند الحقيقي في هذه الحياة..»",
-                    Modifier.weight(1f))
+                    Modifier.weight(1f), IconKind.STAR)
             }
             Spacer(Modifier.height(12.dp))
-            InfoPanel("معلومات مفيدة ⭐",
+            InfoPanel("معلومات مفيدة",
                 "«فضل الصبر، فيه تُحلّ المشكلات وتُبنى الأسر السعيدة.»",
-                Modifier.fillMaxWidth())
+                Modifier.fillMaxWidth(), IconKind.SPARKLE)
             Spacer(Modifier.height(14.dp))
         }
     }
 }
 
 @Composable
-fun InfoPanel(title: String, body: String, modifier: Modifier = Modifier) {
+fun InfoPanel(title: String, body: String, modifier: Modifier = Modifier, icon: IconKind? = null) {
     Box(
         modifier
             .shadow(10.dp, RoundedCornerShape(24.dp))
@@ -935,7 +1425,11 @@ fun InfoPanel(title: String, body: String, modifier: Modifier = Modifier) {
             .padding(15.dp)
     ) {
         Column {
-            Text(title, color = Gold, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                if (icon != null) DrawnIcon(icon, Modifier.size(26.dp))
+                Text(title, color = Gold, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+            }
             Spacer(Modifier.height(7.dp))
             Text(body, color = Color.White, fontSize = 13.5.sp, lineHeight = 22.sp,
                 fontWeight = FontWeight.Bold)
@@ -946,10 +1440,14 @@ fun InfoPanel(title: String, body: String, modifier: Modifier = Modifier) {
 // ---------- Shared screen pieces ----------
 
 @Composable
-fun ScreenTitle(title: String) {
+fun ScreenTitle(title: String, icon: IconKind? = null) {
     Column(Modifier.padding(bottom = 14.dp)) {
-        Text(title, color = Gold, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold,
-            style = TextStyle(shadow = Shadow(Gold.copy(alpha = 0.55f), Offset(0f, 0f), 14f)))
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (icon != null) IconBadge(icon, 48.dp, 34.dp)
+            Text(title, color = Gold, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold,
+                style = TextStyle(shadow = Shadow(Gold.copy(alpha = 0.55f), Offset(0f, 0f), 14f)))
+        }
         Spacer(Modifier.height(5.dp))
         Box(Modifier.width(90.dp).height(4.dp).clip(RoundedCornerShape(2.dp))
             .background(Brush.horizontalGradient(listOf(Gold, PinkGlow, Purple))))
@@ -986,10 +1484,15 @@ fun ItemCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun GlowButton(text: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun GlowButton(text: String, color: Color, modifier: Modifier = Modifier,
+               icon: IconKind? = null, onClick: () -> Unit) {
     Button(onClick = onClick, modifier = modifier.height(52.dp),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color)) {
+        if (icon != null) {
+            DrawnIcon(icon, Modifier.size(24.dp))
+            Spacer(Modifier.width(8.dp))
+        }
         Text(text, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
     }
 }
@@ -1002,7 +1505,7 @@ fun ExpensesScreen(expenses: SnapshotStateList<Expense>, onSave: (List<Expense>)
     var amount by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(today()) }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        ScreenTitle("💰 المصروف")
+        ScreenTitle("المصروف", IconKind.WALLET)
         Text("المجموع الكلي: ${money(expenses.sumOf { it.amount })} ريال يمني",
             color = GoldLight, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(12.dp))
@@ -1012,7 +1515,7 @@ fun ExpensesScreen(expenses: SnapshotStateList<Expense>, onSave: (List<Expense>)
         Spacer(Modifier.height(8.dp))
         Field(date, { date = it }, "التاريخ")
         Spacer(Modifier.height(12.dp))
-        GlowButton("➕ إضافة مصروف", Purple, Modifier.fillMaxWidth()) {
+        GlowButton("إضافة مصروف", Purple, Modifier.fillMaxWidth(), IconKind.PLUS) {
             val v = amount.toDoubleOrNull()
             if (name.isNotBlank() && v != null && v > 0) {
                 expenses.add(0, Expense(System.currentTimeMillis(), name.trim(), v, date.trim()))
@@ -1020,7 +1523,7 @@ fun ExpensesScreen(expenses: SnapshotStateList<Expense>, onSave: (List<Expense>)
             }
         }
         Spacer(Modifier.height(12.dp))
-        if (expenses.isEmpty()) Text("لا يوجد مصروف مسجل بعد. أضف أول مصروف فوق 👆",
+        if (expenses.isEmpty()) Text("لا يوجد مصروف مسجل بعد. أضف أول مصروف فوق",
             color = Color.White, fontWeight = FontWeight.Bold)
         LazyColumn(Modifier.weight(1f)) {
             items(expenses, key = { it.id }) { e ->
@@ -1032,7 +1535,9 @@ fun ExpensesScreen(expenses: SnapshotStateList<Expense>, onSave: (List<Expense>)
                                 fontWeight = FontWeight.Bold)
                         }
                         TextButton(onClick = { expenses.remove(e); onSave(expenses.toList()) }) {
-                            Text("حذف 🗑️", color = PinkGlow, fontWeight = FontWeight.Bold)
+                            DrawnIcon(IconKind.TRASH, Modifier.size(19.dp), tint = PinkGlow)
+                            Spacer(Modifier.width(4.dp))
+                            Text("حذف", color = PinkGlow, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1047,7 +1552,7 @@ fun PurchasesScreen(purchases: SnapshotStateList<Purchase>, onSave: (List<Purcha
     var price by remember { mutableStateOf("") }
     var buyer by remember { mutableStateOf("أمي") }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        ScreenTitle("🛒 المشتريات — ماذا اشترينا")
+        ScreenTitle("المشتريات — ماذا اشترينا", IconKind.BAG)
         Field(item, { item = it }, "ماذا اشترينا؟ (مثال: أرز وسكر)")
         Spacer(Modifier.height(8.dp))
         Field(price, { price = it }, "السعر بالريال اليمني", numeric = true)
@@ -1063,7 +1568,7 @@ fun PurchasesScreen(purchases: SnapshotStateList<Purchase>, onSave: (List<Purcha
                 ) { Text(b, color = Color.White, fontWeight = FontWeight.ExtraBold) }
             }
         }
-        GlowButton("➕ إضافة مشتريات", BlueGlow, Modifier.fillMaxWidth()) {
+        GlowButton("إضافة مشتريات", BlueGlow, Modifier.fillMaxWidth(), IconKind.PLUS) {
             val v = price.toDoubleOrNull() ?: 0.0
             if (item.isNotBlank()) {
                 purchases.add(0, Purchase(System.currentTimeMillis(), item.trim(), v, buyer, false))
@@ -1071,7 +1576,7 @@ fun PurchasesScreen(purchases: SnapshotStateList<Purchase>, onSave: (List<Purcha
             }
         }
         Spacer(Modifier.height(12.dp))
-        if (purchases.isEmpty()) Text("لا توجد مشتريات مسجلة بعد. اكتب ماذا اشتريتم فوق 👆",
+        if (purchases.isEmpty()) Text("لا توجد مشتريات مسجلة بعد. اكتب ماذا اشتريتم فوق",
             color = Color.White, fontWeight = FontWeight.Bold)
         LazyColumn(Modifier.weight(1f)) {
             items(purchases, key = { it.id }) { p ->
@@ -1093,7 +1598,9 @@ fun PurchasesScreen(purchases: SnapshotStateList<Purchase>, onSave: (List<Purcha
                                 color = GoldLight, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                         TextButton(onClick = { purchases.remove(p); onSave(purchases.toList()) }) {
-                            Text("حذف 🗑️", color = PinkGlow, fontWeight = FontWeight.Bold)
+                            DrawnIcon(IconKind.TRASH, Modifier.size(19.dp), tint = PinkGlow)
+                            Spacer(Modifier.width(4.dp))
+                            Text("حذف", color = PinkGlow, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1107,19 +1614,19 @@ fun ScheduleScreen(tasks: SnapshotStateList<FamilyTask>, onSave: (List<FamilyTas
     var title by remember { mutableStateOf("") }
     var whenText by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        ScreenTitle("📅 تنظيم الأسرة — الجدول والمهام")
+        ScreenTitle("تنظيم الأسرة — الجدول والمهام", IconKind.CALENDAR)
         Field(title, { title = it }, "المهمة أو الموعد (مثال: زيارة الجدة)")
         Spacer(Modifier.height(8.dp))
         Field(whenText, { whenText = it }, "اليوم والوقت (مثال: الجمعة 4 عصراً)")
         Spacer(Modifier.height(12.dp))
-        GlowButton("➕ إضافة للجدول", Color(0xFF00897B), Modifier.fillMaxWidth()) {
+        GlowButton("إضافة للجدول", Color(0xFF00897B), Modifier.fillMaxWidth(), IconKind.PLUS) {
             if (title.isNotBlank()) {
                 tasks.add(FamilyTask(System.currentTimeMillis(), title.trim(), whenText.trim(), false))
                 onSave(tasks.toList()); title = ""; whenText = ""
             }
         }
         Spacer(Modifier.height(12.dp))
-        if (tasks.isEmpty()) Text("الجدول فارغ. أضف أول مهمة عائلية فوق 👆",
+        if (tasks.isEmpty()) Text("الجدول فارغ. أضف أول مهمة عائلية فوق",
             color = Color.White, fontWeight = FontWeight.Bold)
         LazyColumn(Modifier.weight(1f)) {
             items(tasks, key = { it.id }) { t ->
@@ -1141,7 +1648,9 @@ fun ScheduleScreen(tasks: SnapshotStateList<FamilyTask>, onSave: (List<FamilyTas
                                     fontWeight = FontWeight.Bold)
                         }
                         TextButton(onClick = { tasks.remove(t); onSave(tasks.toList()) }) {
-                            Text("حذف 🗑️", color = PinkGlow, fontWeight = FontWeight.Bold)
+                            DrawnIcon(IconKind.TRASH, Modifier.size(19.dp), tint = PinkGlow)
+                            Spacer(Modifier.width(4.dp))
+                            Text("حذف", color = PinkGlow, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1152,20 +1661,20 @@ fun ScheduleScreen(tasks: SnapshotStateList<FamilyTask>, onSave: (List<FamilyTas
 
 @Composable
 fun AdviceScreen() {
-    InfoScreen("👨‍👩‍👧 حل مشاكل العائلة", listOf(
-        "استمع أولاً 👂" to "عند الخلاف، اسمع الطرف الثاني حتى ينتهي دون مقاطعة. نصف الحل أن يشعر كل واحد أنه مسموع.",
-        "تكلّم بهدوء 🕊️" to "اختر وقتاً هادئاً للكلام، وابدأ بـ«أنا أشعر» بدل «أنت دائماً». الصوت الهادئ يفتح القلوب.",
-        "العدل في المال ⚖️" to "اكتبوا المصروف والمشتريات في هذا التطبيق أولاً بأول، فالوضوح يمنع سوء الفهم حول المال.",
-        "لا تناموا على زعل 🌙" to "قبل النوم صالحوا بعضكم ولو بكلمة «آسف». الزعل الصغير يكبر إذا تُرك.",
-        "وقت معاً 💖" to "خصصوا وقتاً يومياً للجلوس معاً بدون تلفونات، القرب اليومي يمنع المشاكل الكبيرة.",
-        "ادعوا لبعضكم 🤲" to "ادعُ لأبيك وأمك في صلاتك، والدعاء يجمع القلوب ويبارك البيت."
+    InfoScreen("حل مشاكل العائلة", IconKind.FAMILY, listOf(
+        "استمع أولاً" to "عند الخلاف، اسمع الطرف الثاني حتى ينتهي دون مقاطعة. نصف الحل أن يشعر كل واحد أنه مسموع.",
+        "تكلّم بهدوء" to "اختر وقتاً هادئاً للكلام، وابدأ بـ«أنا أشعر» بدل «أنت دائماً». الصوت الهادئ يفتح القلوب.",
+        "العدل في المال" to "اكتبوا المصروف والمشتريات في هذا التطبيق أولاً بأول، فالوضوح يمنع سوء الفهم حول المال.",
+        "لا تناموا على زعل" to "قبل النوم صالحوا بعضكم ولو بكلمة «آسف». الزعل الصغير يكبر إذا تُرك.",
+        "وقت معاً" to "خصصوا وقتاً يومياً للجلوس معاً بدون تلفونات، القرب اليومي يمنع المشاكل الكبيرة.",
+        "ادعوا لبعضكم" to "ادعُ لأبيك وأمك في صلاتك، والدعاء يجمع القلوب ويبارك البيت."
     ))
 }
 
 @Composable
-fun InfoScreen(title: String, cards: List<Pair<String, String>>) {
+fun InfoScreen(title: String, icon: IconKind, cards: List<Pair<String, String>>) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        ScreenTitle(title)
+        ScreenTitle(title, icon)
         cards.forEach { (t, body) ->
             ItemCard {
                 Column {
@@ -1182,14 +1691,14 @@ fun InfoScreen(title: String, cards: List<Pair<String, String>>) {
 @Composable
 fun ChatScreen() {
     val replies = listOf(
-        "أهلاً يا عمار 💖 أنا أثير، أخوك ومساعد عائلتك. جرّب تسجل مصروف اليوم أو مشتريات أمك، وبعدها أرسل الملخص لأبيك وأمك من الزر الأخضر في الرئيسية.",
-        "نصيحة اليوم: اكتب كل مشتريات البيت أولاً بأول، وبكذا تعرف العائلة وين يروح المصروف بدون خلاف ⚖️",
-        "إذا صار خلاف في البيت، تذكّر: اسمع أولاً، تكلّم بهدوء، ولا تنم على زعل 🕊️",
-        "رتّب جدول عائلتك في قسم «تنظيم الأسرة» عشان ما تنسوا المواعيد والمهام 📅"
+        "أهلاً يا عمار، أنا أثير، أخوك ومساعد عائلتك. جرّب تسجل مصروف اليوم أو مشتريات أمك، وبعدها أرسل الملخص لأبيك وأمك من الزر الأخضر في الرئيسية.",
+        "نصيحة اليوم: اكتب كل مشتريات البيت أولاً بأول، وبكذا تعرف العائلة وين يروح المصروف بدون خلاف",
+        "إذا صار خلاف في البيت، تذكّر: اسمع أولاً، تكلّم بهدوء، ولا تنم على زعل",
+        "رتّب جدول عائلتك في قسم «تنظيم الأسرة» عشان ما تنسوا المواعيد والمهام"
     )
     var index by remember { mutableStateOf(0) }
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        ScreenTitle("🤖 محادثة ذكية مع أثير")
+        ScreenTitle("محادثة ذكية مع أثير", IconKind.ROBOT)
         RobotMascot(Modifier.size(width = 165.dp, height = 225.dp))
         Spacer(Modifier.height(14.dp))
         ItemCard {
@@ -1197,50 +1706,57 @@ fun ChatScreen() {
                 lineHeight = 26.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(14.dp))
-        GlowButton("💬 قل لي شيئاً آخر يا أثير", Purple, Modifier.fillMaxWidth()) { index++ }
+        GlowButton("قل لي شيئاً آخر يا أثير", Purple, Modifier.fillMaxWidth(), IconKind.SPARKLE) { index++ }
     }
 }
 
 @Composable
 fun StatsScreen(expenses: List<Expense>, purchases: List<Purchase>, tasks: List<FamilyTask>) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        ScreenTitle("📊 إحصائيات العائلة")
-        InfoPanel("💰 المصروف",
+        ScreenTitle("إحصائيات العائلة", IconKind.CHART)
+        InfoPanel("المصروف",
             "المجموع الكلي: ${money(expenses.sumOf { it.amount })} ريال يمني\nعدد مرات المصروف: ${expenses.size}",
-            Modifier.fillMaxWidth())
+            Modifier.fillMaxWidth(), IconKind.COIN)
         Spacer(Modifier.height(12.dp))
-        InfoPanel("🛒 المشتريات",
+        InfoPanel("المشتريات",
             "عدد المشتريات: ${purchases.size}\nمجموع أسعارها: ${money(purchases.sumOf { it.price })} ريال يمني\nاشترتها أمي: ${purchases.count { it.buyer == "أمي" }} • أبي: ${purchases.count { it.buyer == "أبي" }} • عمار: ${purchases.count { it.buyer == "عمار" }}",
-            Modifier.fillMaxWidth())
+            Modifier.fillMaxWidth(), IconKind.BAG)
         Spacer(Modifier.height(12.dp))
-        InfoPanel("📋 المهام",
+        InfoPanel("المهام",
             "مهام الجدول: ${tasks.size}\nأُنجزت: ${tasks.count { it.done }} • باقية: ${tasks.count { !it.done }}",
-            Modifier.fillMaxWidth())
+            Modifier.fillMaxWidth(), IconKind.TASKS)
     }
 }
 
 @Composable
 fun MoreScreen(onOpen: (Screen) -> Unit, onShare: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        ScreenTitle("▦ المزيد")
+        ScreenTitle("المزيد", IconKind.GRID)
         val rows = listOf(
-            "💰 المصروف" to Screen.EXPENSES,
-            "🛒 المشتريات" to Screen.PURCHASES,
-            "📅 الجدول والمهام" to Screen.SCHEDULE,
-            "👨‍👩‍👧 حل مشاكل العائلة" to Screen.ADVICE,
-            "💖 تعزيز الروابط" to Screen.BONDS,
-            "🎮 الترفيه العائلي" to Screen.FUN,
-            "🎓 التربية والتعليم" to Screen.EDU,
-            "🕌 إسلاميات" to Screen.ISLAM
+            Triple("المصروف", Screen.EXPENSES, IconKind.WALLET),
+            Triple("المشتريات", Screen.PURCHASES, IconKind.BAG),
+            Triple("الجدول والمهام", Screen.SCHEDULE, IconKind.CALENDAR),
+            Triple("حل مشاكل العائلة", Screen.ADVICE, IconKind.FAMILY),
+            Triple("تعزيز الروابط", Screen.BONDS, IconKind.HEART),
+            Triple("الترفيه العائلي", Screen.FUN, IconKind.GAME),
+            Triple("التربية والتعليم", Screen.EDU, IconKind.BOOK),
+            Triple("إسلاميات", Screen.ISLAM, IconKind.MOSQUE)
         )
-        rows.forEach { (label, scr) ->
+        rows.forEach { (label, scr, icon) ->
             ItemCard {
-                Text(label, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.fillMaxWidth().clickable { onOpen(scr) }.padding(vertical = 5.dp))
+                Row(
+                    Modifier.fillMaxWidth().clickable { onOpen(scr) }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    IconBadge(icon, 46.dp, 32.dp)
+                    Text(label, color = Color.White, fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold)
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
-        GlowButton("📩 إرسال ملخص لأبي وأمي", Color(0xFF2E7D32), Modifier.fillMaxWidth()) { onShare() }
+        GlowButton("إرسال ملخص لأبي وأمي", Color(0xFF2E7D32), Modifier.fillMaxWidth(), IconKind.SEND) { onShare() }
     }
 }
 
@@ -1248,15 +1764,15 @@ fun MoreScreen(onOpen: (Screen) -> Unit, onShare: () -> Unit) {
 fun AccountScreen(expenses: List<Expense>, purchases: List<Purchase>, tasks: List<FamilyTask>) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        ScreenTitle("👤 حسابي")
+        ScreenTitle("حسابي", IconKind.PERSON)
         RobotMascot(Modifier.size(width = 150.dp, height = 205.dp))
         Spacer(Modifier.height(10.dp))
         Text("عمار", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
         Text("صاحب تطبيق أثير — المساعد الذكي للعائلة", color = GoldLight, fontSize = 14.sp,
             fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
-        InfoPanel("بياناتك محفوظة في تلفونك 🔒",
+        InfoPanel("بياناتك محفوظة في تلفونك",
             "المصروف المسجل: ${expenses.size}\nالمشتريات المسجلة: ${purchases.size}\nمهام الجدول: ${tasks.size}\nكل بياناتك تبقى داخل تلفونك ولا تخرج إلا إذا أرسلت الملخص بنفسك.",
-            Modifier.fillMaxWidth())
+            Modifier.fillMaxWidth(), IconKind.SHIELD)
     }
 }
