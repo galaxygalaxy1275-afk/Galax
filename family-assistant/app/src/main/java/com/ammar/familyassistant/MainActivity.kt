@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -173,9 +174,14 @@ val CardBorder = Color(0xFF3D5AFE)
 
 enum class Screen { HOME, EXPENSES, PURCHASES, SCHEDULE, ADVICE, CHAT, STATS, MORE, ACCOUNT, BONDS, FUN, EDU, ISLAM, ADHKAR, STORIES, RECIPES, HEALTH, GAMES, PRAYER }
 
-// Downloadable Google Fonts — Almarai (beautiful + very clear Arabic) for all UI,
-// Aref Ruqaa for the golden title.
-// Falls back to system font until download finishes / without Play services.
+// FONT STRATEGY (single switch point): Almarai (beautiful + very clear Arabic)
+// for all UI, Aref Ruqaa for the golden title.
+// Currently downloadable Google Fonts; to embed fonts inside the APK (no
+// internet needed), download Almarai/Aref Ruqaa TTFs into res/font at build
+// time and replace ONLY the two FontFamily definitions below with
+// FontFamily(Font(R.font.almarai_bold, FontWeight.Bold), ...).
+// Until fonts load, Android falls back to its Arabic system font; sizes and
+// weights below are tuned so the fallback still looks clean and clear.
 @OptIn(ExperimentalTextApi::class)
 val GoogleFontsProvider = GoogleFont.Provider(
     providerAuthority = "com.google.android.gms.fonts",
@@ -1481,7 +1487,7 @@ fun SummaryChip(
     label: String, value: String, icon: IconKind,
     colors: List<Color>, modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
-    Box(
+    BoxWithConstraints(
         modifier = modifier.height(150.dp)
             .shadow(12.dp, ArchShape)
             .clip(ArchShape)
@@ -1501,9 +1507,10 @@ fun SummaryChip(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            DrawnIcon(icon, Modifier.size(64.dp))
+            DrawnIcon(icon, Modifier.size(if (maxWidth < 104.dp) 52.dp else 64.dp))
             Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-            Text(value, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+            Text(value, color = Color.White, fontSize = if (maxWidth < 104.dp) 16.sp else 19.sp,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
     }
 }
@@ -1514,7 +1521,7 @@ fun GlowCard(
     colors: List<Color>, modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
     val oval = RoundedCornerShape(percent = 50)
-    Box(
+    BoxWithConstraints(
         modifier = modifier.height(192.dp)
             .shadow(12.dp, oval)
             .clip(oval)
@@ -1529,21 +1536,22 @@ fun GlowCard(
                     listOf(Color.White.copy(alpha = 0.32f), Color.Transparent,
                         Color.Black.copy(alpha = 0.20f))))
         )
+        val narrow = maxWidth < 86.dp
         Column(
             Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(if (narrow) 76.dp else 92.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     drawCircle(Brush.sweepGradient(listOf(Gold, Color.White, PinkGlow, Gold)),
                         radius = size.minDimension / 2 - 3f, style = Stroke(3.5f))
                     drawCircle(Gold.copy(alpha = 0.35f),
                         radius = size.minDimension / 2 - 9f, style = Stroke(2f))
                 }
-                DrawnIcon(icon, Modifier.size(76.dp))
+                DrawnIcon(icon, Modifier.size(if (narrow) 62.dp else 76.dp))
             }
-            Text(title, color = Color.White, fontSize = 15.5.sp,
+            Text(title, color = Color.White, fontSize = if (narrow) 13.sp else 15.5.sp,
                 fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
                 lineHeight = 20.sp,
                 style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 2f), 5f)))
