@@ -286,9 +286,28 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
             }
             drawPath(path, brush)
         }
+
+        // ---- pseudo-3D helpers: ground shadow, gloss, rim light ----
+        fun ground(cx: Float = 50f, cy: Float = 92f, w: Float = 72f) {
+            drawOval(Color.Black.copy(alpha = 0.32f), o(cx - w / 2, cy - 5f), sz(w, 10f))
+            drawOval(Color.Black.copy(alpha = 0.18f), o(cx - w / 2 - 6f, cy - 7f), sz(w + 12f, 14f))
+        }
+        fun gloss(cx: Float, cy: Float, w: Float, h: Float, alpha: Float = 0.5f) {
+            drawOval(Color.White.copy(alpha = alpha), o(cx - w / 2, cy - h / 2), sz(w, h))
+            drawOval(Color.White.copy(alpha = alpha * 0.45f), o(cx - w / 2 - 4f, cy - h / 2 - 3f), sz(w + 8f, h + 6f))
+        }
+        fun rim(path: Path, alpha: Float = 0.75f, width: Float = 2.2f) {
+            drawPath(path, Color.White.copy(alpha = alpha),
+                style = Stroke(width * u, join = StrokeJoin.Round))
+        }
+        if (kind in listOf(IconKind.WALLET, IconKind.BAG, IconKind.CLIPBOARD, IconKind.HEART,
+                IconKind.CALENDAR, IconKind.ROBOT, IconKind.FAMILY, IconKind.TASKS,
+                IconKind.GAME, IconKind.BOOK, IconKind.MOSQUE, IconKind.HOUSE,
+                IconKind.SHIELD, IconKind.COIN)) ground()
         when (kind) {
             IconKind.WALLET -> {
-                drawRoundRect(accent, o(30f, 14f), sz(42f, 30f), CornerRadius(6f * u, 6f * u))
+                drawRoundRect(Color(0xFFD81B9A), o(14f, 40f), sz(80f, 54f), CornerRadius(14f * u, 14f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFFF3C4), accent)), o(30f, 14f), sz(42f, 30f), CornerRadius(6f * u, 6f * u))
                 drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFFFD6EC))),
                     o(10f, 34f), sz(80f, 54f), CornerRadius(14f * u, 14f * u))
                 drawRoundRect(navy.copy(alpha = 0.88f), o(56f, 50f), sz(34f, 24f),
@@ -296,6 +315,8 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
                 drawCircle(accent, 7f * u, o(68f, 62f))
                 drawCircle(Color.White, 3f * u, o(68f, 62f))
                 drawLine(pink, o(20f, 48f), o(44f, 48f), 5f * u, StrokeCap.Round)
+                gloss(36f, 46f, 36f, 14f, 0.55f)
+                sparkle(88f, 20f, 8f, accent)
             }
             IconKind.BAG -> {
                 drawArc(accent, 180f, 180f, false, o(32f, 12f), sz(36f, 40f),
@@ -305,6 +326,7 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
                     lineTo(86f * u, 90f * u); lineTo(14f * u, 90f * u); close()
                 }
                 drawPath(bag, Brush.verticalGradient(listOf(Color.White, Color(0xFFFFE3A3))))
+                gloss(34f, 50f, 26f, 16f, 0.5f)
                 drawPath(heartPath(50f, 64f, 34f),
                     Brush.verticalGradient(listOf(Color(0xFFFF8FC7), pink)))
                 sparkle(76f, 26f, 9f, accent)
@@ -316,6 +338,7 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
                     CornerRadius(6f * u, 6f * u))
                 drawRoundRect(navy, o(39f, 5f), sz(22f, 15f), CornerRadius(6f * u, 6f * u))
                 drawCircle(accent, 4f * u, o(50f, 12.5f))
+                gloss(42f, 30f, 30f, 12f, 0.45f)
                 listOf(38f, 52f, 66f).forEach { y ->
                     drawLine(Color(0xFF00A86B), o(35f, y), o(39f, y + 4f), 4.5f * u, StrokeCap.Round)
                     drawLine(Color(0xFF00A86B), o(39f, y + 4f), o(45f, y - 4f), 4.5f * u, StrokeCap.Round)
@@ -323,14 +346,38 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
                 }
             }
             IconKind.HEART -> {
-                drawPath(heartPath(48f, 54f, 72f),
-                    Brush.verticalGradient(listOf(Color(0xFFFF8FC7), pink, Color(0xFFD81B9A))))
-                drawPath(heartPath(36f, 40f, 26f), Color.White.copy(alpha = 0.35f))
-                sparkle(80f, 24f, 11f, accent)
-                sparkle(18f, 74f, 8f, accent)
+                // glossy 3D heart held in two hands (like reference)
+                val skin = Brush.verticalGradient(listOf(Color(0xFFFFD9B3), Color(0xFFF0A868)))
+                listOf(-1f, 1f).forEach { side ->
+                    val hand = Path().apply {
+                        moveTo((50f + side * 6f) * u, 88f * u)
+                        cubicTo((50f + side * 34f) * u, 84f * u, (50f + side * 44f) * u, 62f * u,
+                            (50f + side * 40f) * u, 44f * u)
+                        cubicTo((50f + side * 38f) * u, 34f * u, (50f + side * 28f) * u, 34f * u,
+                            (50f + side * 27f) * u, 46f * u)
+                        cubicTo((50f + side * 26f) * u, 62f * u, (50f + side * 18f) * u, 72f * u,
+                            (50f + side * 6f) * u, 76f * u)
+                        close()
+                    }
+                    drawPath(hand, skin)
+                    rim(hand, 0.55f)
+                    for (f in 0..2) {
+                        drawLine(Color(0xFFD98A4B), o(50f + side * (30f - f * 5f), 44f + f * 7f),
+                            o(50f + side * (24f - f * 4f), 56f + f * 7f), 3f * u, StrokeCap.Round)
+                    }
+                }
+                val heart = heartPath(50f, 42f, 62f)
+                drawPath(heart, Brush.linearGradient(
+                    listOf(Color(0xFFFFB3D9), Color(0xFFFF4DA6), Color(0xFFC2188B)),
+                    start = o(24f, 16f), end = o(76f, 70f)))
+                rim(heart, 0.8f)
+                gloss(38f, 30f, 22f, 13f, 0.65f)
+                sparkle(84f, 18f, 10f, accent)
+                sparkle(14f, 26f, 7f, accent)
             }
             IconKind.CALENDAR -> {
-                drawRoundRect(Color.White, o(13f, 18f), sz(74f, 68f),
+                drawRoundRect(Color(0xFF90A4D8), o(18f, 24f), sz(74f, 68f), CornerRadius(10f * u, 10f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFDCE9FF))), o(13f, 18f), sz(74f, 68f),
                     CornerRadius(10f * u, 10f * u))
                 val band = Path().apply {
                     moveTo(13f * u, 28f * u)
@@ -346,7 +393,9 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
                     val dotColor = if (r == 1 && c == 2) pink else navy.copy(alpha = 0.45f)
                     drawCircle(dotColor, 4.2f * u, o(27f + c * 15f, 50f + r * 13f))
                 }
-                drawCircle(Color.White, 17f * u, o(76f, 78f))
+                gloss(36f, 46f, 34f, 13f, 0.4f)
+                drawCircle(Color(0xFFB0BEC5), 18f * u, o(78f, 80f))
+                drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFDCE9FF))), 17f * u, o(76f, 78f))
                 drawCircle(accent, 17f * u, o(76f, 78f), style = Stroke(4.5f * u))
                 drawLine(navy, o(76f, 78f), o(76f, 68f), 4.5f * u, StrokeCap.Round)
                 drawLine(navy, o(76f, 78f), o(83f, 81f), 4.5f * u, StrokeCap.Round)
@@ -370,103 +419,186 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
                     style = Stroke(4.5f * u, cap = StrokeCap.Round))
                 drawCircle(pink.copy(alpha = 0.65f), 5f * u, o(33f, 62f))
                 drawCircle(pink.copy(alpha = 0.65f), 5f * u, o(67f, 62f))
+                gloss(38f, 32f, 34f, 13f, 0.5f)
+                listOf(6f to 8f, 78f to 62f).forEach { (bx, by) ->
+                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF4DD8FF), Color(0xFF1565C0))),
+                        o(bx, by), sz(17f, 13f), CornerRadius(6f * u, 6f * u))
+                    drawCircle(Color.White, 2f * u, o(bx + 5f, by + 6.5f))
+                    drawCircle(Color.White, 2f * u, o(bx + 9f, by + 6.5f))
+                    drawCircle(Color.White, 2f * u, o(bx + 13f, by + 6.5f))
+                }
             }
             IconKind.FAMILY -> {
                 fun figure(cx: Float, headY: Float, r: Float, bodyW: Float, bodyH: Float, color: Color) {
                     drawCircle(Color(0xFFFFD9B3), r * u, o(cx, headY))
                     drawArc(Color(0xFF5D4037), 180f, 180f, true,
                         o(cx - r, headY - r), sz(r * 2, r * 2))
-                    drawRoundRect(color, o(cx - bodyW / 2, headY + r + 2f), sz(bodyW, bodyH),
+                    drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), color, color)), o(cx - bodyW / 2, headY + r + 2f), sz(bodyW, bodyH),
                         CornerRadius(bodyW * 0.45f * u, bodyW * 0.45f * u))
                 }
                 figure(28f, 26f, 12f, 27f, 48f, Color(0xFF42A5F5))
                 figure(72f, 26f, 12f, 27f, 48f, pink)
                 figure(50f, 48f, 10f, 24f, 38f, accent)
-                drawPath(heartPath(50f, 18f, 20f), pink)
+                drawPath(heartPath(50f, 18f, 22f), Brush.verticalGradient(listOf(Color(0xFFFF8FC7), pink)))
+                gloss(50f, 14f, 10f, 6f, 0.6f)
+                sparkle(88f, 30f, 8f, accent)
+                sparkle(12f, 34f, 7f, accent)
             }
             IconKind.TASKS -> {
-                listOf(24f, 50f, 76f).forEachIndexed { i, y ->
-                    val done = i < 2
-                    drawCircle(if (done) Color(0xFF00C853) else Color.Transparent,
-                        11f * u, o(20f, y))
-                    drawCircle(Color.White, 11f * u, o(20f, y), style = Stroke(4.5f * u))
-                    if (done) {
-                        drawLine(Color.White, o(14.5f, y), o(18.5f, y + 4.5f), 4.5f * u, StrokeCap.Round)
-                        drawLine(Color.White, o(18.5f, y + 4.5f), o(26f, y - 5f), 4.5f * u, StrokeCap.Round)
-                    }
-                    drawRoundRect(Color.White.copy(alpha = if (done) 0.95f else 0.6f),
-                        o(40f, y - 5f), sz(if (i == 1) 38f else 48f, 10f),
-                        CornerRadius(5f * u, 5f * u))
+                // 3D clipboard with checks + diagonal pencil (like reference)
+                drawRoundRect(Color(0xFF0D3B8F), o(24f, 16f), sz(54f, 76f),
+                    CornerRadius(10f * u, 10f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFDCE9FF))),
+                    o(18f, 12f), sz(54f, 76f), CornerRadius(10f * u, 10f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF42A5F5), Color(0xFF1565C0))),
+                    o(32f, 4f), sz(26f, 16f), CornerRadius(7f * u, 7f * u))
+                drawCircle(Color.White, 4.5f * u, o(45f, 12f))
+                gloss(34f, 24f, 26f, 10f, 0.5f)
+                listOf(36f, 54f, 72f).forEach { y ->
+                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF69F0AE), Color(0xFF00A86B))),
+                        o(26f, y - 7f), sz(15f, 15f), CornerRadius(4f * u, 4f * u))
+                    drawLine(Color.White, o(29.5f, y), o(33f, y + 4f), 4f * u, StrokeCap.Round)
+                    drawLine(Color.White, o(33f, y + 4f), o(38.5f, y - 4.5f), 4f * u, StrokeCap.Round)
+                    drawRoundRect(navy.copy(alpha = 0.5f), o(47f, y - 3f), sz(18f, 6f),
+                        CornerRadius(3f * u, 3f * u))
                 }
+                val pencil = Path().apply {
+                    moveTo(62f * u, 84f * u); lineTo(90f * u, 40f * u)
+                    lineTo(98f * u, 46f * u); lineTo(74f * u, 90f * u); close()
+                }
+                drawPath(pencil, Brush.linearGradient(listOf(Color(0xFFFFE082), Color(0xFFFF9100)),
+                    start = o(62f, 84f), end = o(98f, 46f)))
+                rim(pencil, 0.6f)
+                val tip = Path().apply {
+                    moveTo(62f * u, 84f * u); lineTo(74f * u, 90f * u); lineTo(60f * u, 94f * u); close()
+                }
+                drawPath(tip, Color(0xFFFFD9B3))
+                drawCircle(navy, 2.6f * u, o(62f, 91f))
             }
             IconKind.GAME -> {
-                drawRoundRect(Brush.verticalGradient(listOf(Color.White, Color(0xFFC9D6FF))),
-                    o(8f, 32f), sz(84f, 42f), CornerRadius(21f * u, 21f * u))
-                drawCircle(Color.White, 13f * u, o(16f, 72f))
-                drawCircle(Color.White, 13f * u, o(84f, 72f))
-                drawLine(navy, o(30f, 45f), o(30f, 63f), 8f * u, StrokeCap.Round)
-                drawLine(navy, o(21f, 54f), o(39f, 54f), 8f * u, StrokeCap.Round)
-                drawCircle(pink, 6f * u, o(68f, 46f))
-                drawCircle(accent, 6f * u, o(79f, 56f))
-                drawCircle(Color(0xFF00C853), 6f * u, o(68f, 66f))
-                drawCircle(Color(0xFF29B6F6), 6f * u, o(57f, 56f))
+                // glossy 3D game controller (like reference)
+                val body = Path().apply {
+                    moveTo(28f * u, 30f * u)
+                    cubicTo(16f * u, 30f * u, 8f * u, 52f * u, 6f * u, 72f * u)
+                    cubicTo(5f * u, 84f * u, 16f * u, 90f * u, 24f * u, 82f * u)
+                    lineTo(34f * u, 72f * u); lineTo(66f * u, 72f * u); lineTo(76f * u, 82f * u)
+                    cubicTo(84f * u, 90f * u, 95f * u, 84f * u, 94f * u, 72f * u)
+                    cubicTo(92f * u, 52f * u, 84f * u, 30f * u, 72f * u, 30f * u)
+                    close()
+                }
+                drawPath(body, Brush.linearGradient(
+                    listOf(Color.White, Color(0xFFC9D6FF), Color(0xFF7E9BE0)),
+                    start = o(10f, 28f), end = o(90f, 88f)))
+                rim(body, 0.85f)
+                gloss(38f, 42f, 42f, 16f, 0.55f)
+                drawCircle(navy.copy(alpha = 0.85f), 13f * u, o(30f, 54f))
+                drawLine(Color.White, o(30f, 45f), o(30f, 63f), 7f * u, StrokeCap.Round)
+                drawLine(Color.White, o(21f, 54f), o(39f, 54f), 7f * u, StrokeCap.Round)
+                listOf(Triple(70f, 44f, pink), Triple(81f, 54f, accent),
+                       Triple(70f, 64f, Color(0xFF00C853)), Triple(59f, 54f, Color(0xFF29B6F6)))
+                    .forEach { (x, y, c) ->
+                        drawCircle(Brush.radialGradient(listOf(Color.White, c), center = o(x - 2f, y - 2f),
+                            radius = 8f * u), 6.5f * u, o(x, y))
+                    }
+                drawCircle(navy.copy(alpha = 0.7f), 4f * u, o(50f, 60f))
+                sparkle(88f, 20f, 9f, accent)
             }
             IconKind.BOOK -> {
-                val cap = Path().apply {
-                    moveTo(50f * u, 24f * u); lineTo(94f * u, 44f * u)
-                    lineTo(50f * u, 64f * u); lineTo(6f * u, 44f * u); close()
-                }
-                drawPath(cap, Brush.verticalGradient(listOf(Color.White, Color(0xFFFFE3A3))))
+                // 3D graduation cap on stacked books (like reference)
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF42A5F5), Color(0xFF1565C0))),
+                    o(18f, 76f), sz(64f, 14f), CornerRadius(4f * u, 4f * u))
+                drawRoundRect(Color.White, o(22f, 79f), sz(56f, 4f), CornerRadius(2f * u, 2f * u))
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFFF8A65), Color(0xFFE64A19))),
+                    o(24f, 63f), sz(54f, 13f), CornerRadius(4f * u, 4f * u))
+                drawRoundRect(Color.White, o(28f, 66f), sz(46f, 4f), CornerRadius(2f * u, 2f * u))
                 val head = Path().apply {
-                    moveTo(28f * u, 54f * u)
-                    quadraticBezierTo(50f * u, 70f * u, 72f * u, 54f * u)
-                    lineTo(72f * u, 74f * u)
-                    quadraticBezierTo(50f * u, 88f * u, 28f * u, 74f * u)
+                    moveTo(30f * u, 46f * u)
+                    quadraticBezierTo(50f * u, 60f * u, 70f * u, 46f * u)
+                    lineTo(70f * u, 62f * u)
+                    quadraticBezierTo(50f * u, 74f * u, 30f * u, 62f * u)
                     close()
                 }
-                drawPath(head, navy.copy(alpha = 0.9f))
-                drawLine(accent, o(88f, 48f), o(88f, 72f), 5f * u, StrokeCap.Round)
-                drawCircle(accent, 6.5f * u, o(88f, 78f))
+                drawPath(head, Brush.verticalGradient(listOf(Color(0xFF37474F), Color(0xFF102027))))
+                val cap = Path().apply {
+                    moveTo(50f * u, 16f * u); lineTo(96f * u, 38f * u)
+                    lineTo(50f * u, 60f * u); lineTo(4f * u, 38f * u); close()
+                }
+                drawPath(cap, Brush.linearGradient(
+                    listOf(Color(0xFF546E7A), Color(0xFF263238), Color(0xFF102027)),
+                    start = o(4f, 16f), end = o(96f, 60f)))
+                rim(cap, 0.65f)
+                gloss(36f, 30f, 30f, 10f, 0.35f)
+                drawLine(accent, o(88f, 42f), o(88f, 66f), 5f * u, StrokeCap.Round)
+                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF3C4), accent)),
+                    6.5f * u, o(88f, 72f))
+                sparkle(14f, 16f, 8f, accent)
             }
             IconKind.MOSQUE -> {
-                crescent(50f, 13f, 9f, Brush.verticalGradient(listOf(Color(0xFFFFF3C4), accent)))
-                drawRect(tint, o(10f, 42f), sz(8f, 48f))
-                drawRect(tint, o(82f, 42f), sz(8f, 48f))
-                listOf(14f, 86f).forEach { cx ->
-                    val cap = Path().apply {
-                        moveTo((cx - 8f) * u, 44f * u)
-                        quadraticBezierTo(cx * u, 24f * u, (cx + 8f) * u, 44f * u)
+                // 3D Quran on wooden rehal stand (like reference إسلاميات)
+                crescent(82f, 16f, 10f, Brush.verticalGradient(listOf(Color(0xFFFFF3C4), accent)))
+                sparkle(16f, 16f, 8f, accent)
+                val wood = Brush.linearGradient(listOf(Color(0xFFC98A4B), Color(0xFF7A4A1F)),
+                    start = o(10f, 50f), end = o(90f, 92f))
+                listOf(1f, -1f).forEach { side ->
+                    val leg = Path().apply {
+                        moveTo((50f - side * 34f) * u, 52f * u)
+                        lineTo((50f - side * 24f) * u, 48f * u)
+                        lineTo((50f + side * 36f) * u, 90f * u)
+                        lineTo((50f + side * 26f) * u, 94f * u)
                         close()
                     }
-                    drawPath(cap, accent)
-                    drawCircle(accent, 3f * u, o(cx, 30f))
+                    drawPath(leg, wood); rim(leg, 0.5f, 1.8f)
                 }
-                drawRect(tint, o(24f, 58f), sz(52f, 32f))
-                val dome = Path().apply {
-                    moveTo(28f * u, 60f * u)
-                    cubicTo(28f * u, 38f * u, 40f * u, 30f * u, 50f * u, 26f * u)
-                    cubicTo(60f * u, 30f * u, 72f * u, 38f * u, 72f * u, 60f * u)
+                drawRoundRect(wood, o(14f, 86f), sz(72f, 7f), CornerRadius(3.5f * u, 3.5f * u))
+                val coverL = Path().apply {
+                    moveTo(50f * u, 30f * u)
+                    cubicTo(38f * u, 22f * u, 24f * u, 22f * u, 12f * u, 28f * u)
+                    lineTo(14f * u, 54f * u)
+                    cubicTo(26f * u, 48f * u, 40f * u, 48f * u, 50f * u, 55f * u)
                     close()
                 }
-                drawPath(dome, Brush.verticalGradient(listOf(Color(0xFF69F0AE), Color(0xFF00A86B))))
-                val door = Path().apply {
-                    moveTo(43f * u, 90f * u); lineTo(43f * u, 74f * u)
-                    quadraticBezierTo(50f * u, 64f * u, 57f * u, 74f * u)
-                    lineTo(57f * u, 90f * u); close()
+                val coverR = Path().apply {
+                    moveTo(50f * u, 30f * u)
+                    cubicTo(62f * u, 22f * u, 76f * u, 22f * u, 88f * u, 28f * u)
+                    lineTo(86f * u, 54f * u)
+                    cubicTo(74f * u, 48f * u, 60f * u, 48f * u, 50f * u, 55f * u)
+                    close()
                 }
-                drawPath(door, navy)
-                drawCircle(accent, 3.5f * u, o(33f, 72f))
-                drawCircle(accent, 3.5f * u, o(67f, 72f))
+                drawPath(coverL, Brush.verticalGradient(listOf(Color(0xFF00A86B), Color(0xFF0B5D3B))))
+                drawPath(coverR, Brush.verticalGradient(listOf(Color(0xFF00C853), Color(0xFF0B7A43))))
+                rim(coverL, 0.6f); rim(coverR, 0.6f)
+                val pageL = Path().apply {
+                    moveTo(50f * u, 34f * u)
+                    cubicTo(40f * u, 27f * u, 28f * u, 27f * u, 18f * u, 32f * u)
+                    lineTo(19f * u, 50f * u)
+                    cubicTo(29f * u, 45f * u, 41f * u, 45f * u, 50f * u, 51f * u)
+                    close()
+                }
+                val pageR = Path().apply {
+                    moveTo(50f * u, 34f * u)
+                    cubicTo(60f * u, 27f * u, 72f * u, 27f * u, 82f * u, 32f * u)
+                    lineTo(81f * u, 50f * u)
+                    cubicTo(71f * u, 45f * u, 59f * u, 45f * u, 50f * u, 51f * u)
+                    close()
+                }
+                drawPath(pageL, Brush.verticalGradient(listOf(Color.White, Color(0xFFFFF3D6))))
+                drawPath(pageR, Brush.verticalGradient(listOf(Color.White, Color(0xFFFFEBC2))))
+                listOf(36f, 41f, 46f).forEach { y ->
+                    drawLine(navy.copy(alpha = 0.45f), o(24f, y), o(44f, y - 2f), 3f * u, StrokeCap.Round)
+                    drawLine(navy.copy(alpha = 0.45f), o(56f, y - 2f), o(76f, y), 3f * u, StrokeCap.Round)
+                }
+                gloss(32f, 32f, 24f, 9f, 0.45f)
             }
             IconKind.GRID -> {
                 val cells = listOf(16f to 16f, 54f to 16f, 16f to 54f, 54f to 54f)
                 cells.forEachIndexed { i, (x, y) ->
-                    drawRoundRect(if (i % 2 == 0) tint else accent, o(x, y), sz(30f, 30f),
+                    drawRoundRect(Brush.verticalGradient(listOf(Color.White, if (i % 2 == 0) tint else accent)), o(x, y), sz(30f, 30f),
                         CornerRadius(9f * u, 9f * u))
                 }
             }
             IconKind.CLOCK -> {
-                drawCircle(navy.copy(alpha = 0.35f), 40f * u, o(50f, 50f))
+                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.5f), navy.copy(alpha = 0.35f))), 40f * u, o(50f, 50f))
+                gloss(36f, 32f, 34f, 16f, 0.35f)
                 drawCircle(tint, 40f * u, o(50f, 50f), style = Stroke(7f * u))
                 for (i in 0 until 12) {
                     val a = Math.toRadians(i * 30.0)
@@ -496,7 +628,8 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
                 drawCircle(accent, 3f * u, o(54f, 78f))
                 drawRoundRect(cyan, o(26f, 58f), sz(11f, 11f), CornerRadius(3f * u, 3f * u))
                 drawRoundRect(cyan, o(63f, 58f), sz(11f, 11f), CornerRadius(3f * u, 3f * u))
-                drawPath(heartPath(50f, 40f, 18f), pink)
+                drawPath(heartPath(50f, 40f, 18f), Brush.verticalGradient(listOf(Color(0xFFFF8FC7), pink)))
+                gloss(36f, 58f, 28f, 12f, 0.5f)
             }
             IconKind.CHART -> {
                 drawLine(tint, o(14f, 88f), o(90f, 88f), 6f * u, StrokeCap.Round)
@@ -506,7 +639,7 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
                     Triple(64f, 70f, pink)
                 )
                 bars.forEach { (x, hgt, color) ->
-                    drawRoundRect(color, o(x, 88f - hgt), sz(16f, hgt),
+                    drawRoundRect(Brush.verticalGradient(listOf(Color.White, color, color)), o(x, 88f - hgt), sz(16f, hgt),
                         CornerRadius(5f * u, 5f * u))
                 }
                 val arrow = Path().apply {
@@ -530,19 +663,21 @@ fun DrawnIcon(kind: IconKind, modifier: Modifier = Modifier,
                     close()
                 }
                 drawPath(shoulders, Brush.verticalGradient(listOf(Color(0xFF8FA8FF), Color(0xFF3D7BFF))))
-                drawPath(heartPath(50f, 76f, 20f), pink)
+                gloss(38f, 68f, 30f, 13f, 0.4f)
+                drawPath(heartPath(50f, 76f, 20f), Brush.verticalGradient(listOf(Color(0xFFFF8FC7), pink)))
             }
             IconKind.STAR -> {
                 drawCircle(accent.copy(alpha = 0.30f), 44f * u, o(50f, 52f))
                 drawPath(starPath(50f, 52f, 42f, 18f),
                     Brush.verticalGradient(listOf(Color(0xFFFFF3C4), accent, Color(0xFFD48806))))
+                gloss(40f, 36f, 26f, 13f, 0.55f)
                 drawPath(starPath(50f, 52f, 42f, 18f), Color.White.copy(alpha = 0.7f),
                     style = Stroke(2.5f * u, join = StrokeJoin.Round))
             }
             IconKind.VOICE -> {
                 val heights = listOf(26f, 48f, 70f, 48f, 26f)
                 heights.forEachIndexed { i, hgt ->
-                    drawRoundRect(tint, o(14f + i * 16f, 50f - hgt / 2), sz(9f, hgt),
+                    drawRoundRect(Brush.verticalGradient(listOf(Color.White, tint)), o(14f + i * 16f, 50f - hgt / 2), sz(9f, hgt),
                         CornerRadius(4.5f * u, 4.5f * u))
                 }
             }
@@ -1103,6 +1238,30 @@ fun BottomNav(current: Screen, onSelect: (Screen) -> Unit) {
                         .padding(horizontal = 4.dp)
                 ) {
                     if (isHome) {
+                      Box(contentAlignment = Alignment.Center) {
+                        // golden wings like the reference
+                        Canvas(Modifier.size(width = 118.dp, height = 56.dp).offset(y = (-14).dp)) {
+                            listOf(-1f, 1f).forEach { side ->
+                                for (f in 0..2) {
+                                    val wing = Path().apply {
+                                        val bx = size.width / 2f + side * size.width * 0.16f
+                                        val by = size.height * (0.42f + f * 0.16f)
+                                        moveTo(bx, by)
+                                        quadraticBezierTo(bx + side * size.width * 0.22f,
+                                            by - size.height * (0.34f - f * 0.07f),
+                                            bx + side * size.width * 0.34f,
+                                            by - size.height * (0.10f - f * 0.05f))
+                                        quadraticBezierTo(bx + side * size.width * 0.20f,
+                                            by + size.height * 0.10f, bx, by + size.height * 0.12f)
+                                        close()
+                                    }
+                                    drawPath(wing, Brush.linearGradient(
+                                        listOf(Color(0xFFFFF3C4), Gold, Color(0xFFD48806))))
+                                    drawPath(wing, Color.White.copy(alpha = 0.55f),
+                                        style = Stroke(1.6f, join = StrokeJoin.Round))
+                                }
+                            }
+                        }
                         Box(
                             Modifier.size(56.dp).offset(y = (-14).dp)
                                 .shadow(16.dp, CircleShape)
@@ -1114,7 +1273,8 @@ fun BottomNav(current: Screen, onSelect: (Screen) -> Unit) {
                                 )
                                 .border(2.5.dp, Gold, CircleShape),
                             contentAlignment = Alignment.Center
-                        ) { DrawnIcon(IconKind.HOUSE, Modifier.size(36.dp)) }
+                        ) { DrawnIcon(IconKind.HOUSE, Modifier.size(40.dp)) }
+                      }
                         Text(label, color = GoldLight, fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.offset(y = (-10).dp))
@@ -1129,7 +1289,7 @@ fun BottomNav(current: Screen, onSelect: (Screen) -> Unit) {
                                     )
                                 ),
                             contentAlignment = Alignment.Center
-                        ) { DrawnIcon(icon, Modifier.size(26.dp),
+                        ) { DrawnIcon(icon, Modifier.size(30.dp),
                                 tint = if (selected) GoldLight else Color(0xFFB0BEC5)) }
                         Text(label,
                             color = if (selected) Color.White else Color(0xFFB0BEC5),
@@ -1150,7 +1310,7 @@ fun SummaryChip(
     colors: List<Color>, modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
     Box(
-        modifier = modifier.height(134.dp)
+        modifier = modifier.height(150.dp)
             .shadow(12.dp, ArchShape)
             .clip(ArchShape)
             .background(Brush.linearGradient(colors))
@@ -1169,7 +1329,7 @@ fun SummaryChip(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            IconBadge(icon, 56.dp, 40.dp)
+            DrawnIcon(icon, Modifier.size(64.dp))
             Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
             Text(value, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
         }
@@ -1183,7 +1343,7 @@ fun GlowCard(
 ) {
     val oval = RoundedCornerShape(percent = 50)
     Box(
-        modifier = modifier.height(174.dp)
+        modifier = modifier.height(192.dp)
             .shadow(12.dp, oval)
             .clip(oval)
             .background(Brush.linearGradient(colors))
@@ -1198,11 +1358,11 @@ fun GlowCard(
                         Color.Black.copy(alpha = 0.20f))))
         )
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 20.dp),
+            Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            IconBadge(icon, 62.dp, 44.dp)
+            DrawnIcon(icon, Modifier.size(80.dp))
             Text(title, color = Color.White, fontSize = 15.5.sp,
                 fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
                 lineHeight = 20.sp,
