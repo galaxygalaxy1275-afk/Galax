@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- soft glow behind the house -->
+    <path
+        android:fillColor="#332196F3"
+        android:pathData="M54,54m-34,0a34,34 0,1 1,68 0a34,34 0,1 1,-68 0" />
+    <!-- glowing house outline: roof + walls -->
+    <path
+        android:strokeColor="#4DD0FF"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M24,52 L54,24 L84,52" />
+    <path
+        android:strokeColor="#4DD0FF"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M32,46 L32,84 L76,84 L76,46" />
+    <!-- golden inner glow line -->
+    <path
+        android:strokeColor="#FFC94D"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M30,52 L54,30 L78,52" />
+    <!-- family figures inside: father -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43,58m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
+    <path
+        android:fillColor="#7DE8FF"
+        android:pathData="M36.5,80 L36.5,70 a6.5,6.5 0,0 1,13 0 L49.5,80 Z" />
+    <!-- mother -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M60,58m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
+    <path
+        android:fillColor="#FF8FC7"
+        android:pathData="M53,80 L56.5,65.5 a3.5,3.5 0,0 1,7 0 L67,80 Z" />
+    <!-- child between them -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51.5,68m-3.4,0a3.4,3.4 0,1 1,6.8 0a3.4,3.4 0,1 1,-6.8 0" />
+    <path
+        android:fillColor="#FFC94D"
+        android:pathData="M46.8,80 L46.8,75.5 a4.7,4.7 0,0 1,9.4 0 L56.2,80 Z" />
+    <!-- heart above family -->
+    <path
+        android:fillColor="#FF4DA6"
+        android:pathData="M54,50 C52,46.5 47.5,46.8 47.5,50.2 C47.5,53 51,55 54,57.5 C57,55 60.5,53 60.5,50.2 C60.5,46.8 56,46.5 54,50 Z" />
+    <!-- ground line -->
+    <path
+        android:strokeColor="#FFC94D"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M26,88 L82,88" />
+</vector>
