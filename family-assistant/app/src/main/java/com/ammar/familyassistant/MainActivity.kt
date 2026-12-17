@@ -1502,14 +1502,15 @@ fun SummaryChip(
                     listOf(Color.White.copy(alpha = 0.28f), Color.Transparent,
                         Color.Black.copy(alpha = 0.18f))))
         )
+        val narrowChip = maxWidth < 104.dp
         Column(
             Modifier.fillMaxSize().padding(top = 16.dp, bottom = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            DrawnIcon(icon, Modifier.size(if (maxWidth < 104.dp) 52.dp else 64.dp))
+            DrawnIcon(icon, Modifier.size(if (narrowChip) 52.dp else 64.dp))
             Text(label, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-            Text(value, color = Color.White, fontSize = if (maxWidth < 104.dp) 16.sp else 19.sp,
+            Text(value, color = Color.White, fontSize = if (narrowChip) 16.sp else 19.sp,
                 fontWeight = FontWeight.ExtraBold, maxLines = 1)
         }
     }
